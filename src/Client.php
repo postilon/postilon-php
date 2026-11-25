@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Postilon;
+
+use Postilon\Exception\PostilonException;
+use Postilon\Http\CurlTransport;
+use Postilon\Http\Transport;
+use Postilon\Resources\Domains;
+use Postilon\Resources\Emails;
+use Postilon\Resources\Files;
+use Postilon\Resources\Inbound;
+use Postilon\Resources\Streams;
+use Postilon\Resources\Suppressions;
+use Postilon\Resources\Templates;
+use Postilon\Resources\Webhooks;
+
+/**
+ * Client for the Postilon API. Requests are associative arrays with the API's own field names,
+ * and every method returns the decoded JSON response as an array. An error answered by the API
+ * throws a PostilonException.
+ *
+ * ```php
+ * $postilon = new Postilon\Client(getenv('POSTILON_API_KEY'));
+ * $postilon->emails->send(['from' => 'hello@acme.com', 'to' => 'jane@example.com', 'subject' => 'Hi', 'text' => 'Hello']);
+ * ```
+ */
+final class Client
+{
+    public const VERSION = '1.0.0';
+    public const DEFAULT_BASE_URL = 'https://api.postilon.com';
+
+    public readonly Emails $emails;
+    public readonly Domains $domains;
+    public readonly Templates $templates;
+    public readonly Files $files;
+    public readonly Suppressions $suppressions;
+    public readonly Webhooks $webhooks;
+    public readonly Inbound $inbound;
+    public readonly Streams $streams;
+
+    private readonly string $baseUrl;
+    private readonly Transport $transport;
+
+    /**
+     * @param string $apiKey A `ps_live_…` or `ps_test_…` key.
+     * @param Transport|null $transport Defaults to a CurlTransport with a 30-second timeout.
+     */
+    public function __construct(
+        private readonly string $apiKey,
+        string $baseUrl = self::DEFAULT_BASE_URL,
+        ?Transport $transport = null,
+    ) {
+        if ($apiKey === '') {
+            throw new \InvalidArgumentException('Postilon: an API key is required (ps_live_… or ps_test_…).');
+        }
+        $this->baseUrl = rtrim($baseUrl, '/');
+        $this->transport = $transport ?? new CurlTransport();
+
+        $request = $this->request(...);
+        $this->emails = new Emails($request);
+        $this->domains = new Domains($request);
+        $this->templates = new Templates($request);
+        $this->files = new Files($request);
+        $this->suppressions = new Suppressions($request);
+        $this->webhooks = new Webhooks($request);
+        $this->inbound = new Inbound($request);
+        $this->streams = new Streams($request);
+    }
+
+    /**
+     * Returns the decoded JSON response, or with `$raw` the body as it came.
+     *
+     * @param array<string, mixed> $query Null values are left out.
+     * @param array<string, mixed>|null $body
+     * @return array<mixed>|string
+     */
+    private function request(
+        string $method,
+        string $path,
+        array $query = [],
+        ?array $body = null,
+        ?string $idempotencyKey = null,
+        bool $raw = false,
+    ): array|string {
+        $url = $this->baseUrl . $path;
+        $query = array_filter($query, static fn ($value) => $value !== null);
+        if ($query !== []) {
+            $url .= '?' . http_build_query($query);
+        }
+        $headers = [
+            'Authorization' => "Bearer {$this->apiKey}",
+            'Accept' => 'application/json',
+            'User-Agent' => 'postilon-php/' . self::VERSION,
+        ];
+        $payload = null;
+        if ($body !== null) {
+            $headers['Content-Type'] = 'application/json';
+            $payload = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        if ($idempotencyKey !== null && $idempotencyKey !== '') {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+
+        $response = $this->transport->send($method, $url, $headers, $payload);
+        if ($response->status < 200 || $response->status >= 300) {
+            throw PostilonException::fromResponse($response);
+        }
+        if ($raw) {
+            return $response->body;
+        }
+        return json_decode($response->body, true, 512, JSON_THROW_ON_ERROR);
+    }
+}

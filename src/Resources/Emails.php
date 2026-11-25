@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Postilon\Resources;
+
+final class Emails extends BaseResource
+{
+    /**
+     * `POST /v1/emails`. `$idempotencyKey` is sent as the `Idempotency-Key` header: a retry with
+     * the same key and body returns the original response instead of sending again. Without
+     * `stream`, the email goes in the API key's stream, else `transactional`.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function send(array $params, ?string $idempotencyKey = null): array
+    {
+        return $this->json('POST', '/v1/emails', body: $params, idempotencyKey: $idempotencyKey);
+    }
+
+    /**
+     * `POST /v1/emails/batch`: up to 100 emails, all or nothing, in one `stream`.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function sendBatch(array $params): array
+    {
+        return $this->json('POST', '/v1/emails/batch', body: $params);
+    }
+
+    /**
+     * `GET /v1/emails/{id}`, with its events.
+     *
+     * @return array<string, mixed>
+     */
+    public function get(string $emailId): array
+    {
+        return $this->json('GET', '/v1/emails/' . self::id($emailId));
+    }
+
+    /**
+     * `GET /v1/emails`, newest first. Takes `limit`, `offset`, `status`, `q` (searches the subject,
+     * ID, sender and recipients), `source` (`api` or `smtp`), `stream` and `days`.
+     *
+     * @param array<string, string|int|null> $params
+     * @return array<string, mixed>
+     */
+    public function list(array $params = []): array
+    {
+        return $this->json('GET', '/v1/emails', $params);
+    }
+
+    /**
+     * `POST /v1/emails/{id}/cancel`: a queued or scheduled email; fails with `409 cannot_cancel`
+     * once delivery started.
+     *
+     * @return array<string, mixed>
+     */
+    public function cancel(string $emailId): array
+    {
+        return $this->json('POST', '/v1/emails/' . self::id($emailId) . '/cancel');
+    }
+}
