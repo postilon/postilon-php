@@ -78,7 +78,7 @@ A retry with the same key and body returns the original response. The same key w
 
 ### Batch, scheduling and canceling
 
-`sendBatch` sends up to 100 emails in one request, all or nothing. They share `from`, `subject`, `html`, `text` and `template_id`; each item has its own `to` and `variables`:
+`sendBatch` sends up to 100 emails in one request, all or nothing. They share `from`, `subject`, `html`, `text` and `template_id`; each item has its own `to`, `variables` and optional `scheduled_at`:
 
 ```php
 $postilon->emails->sendBatch([
@@ -91,7 +91,7 @@ $postilon->emails->sendBatch([
 ]);
 ```
 
-With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`, or a phrase such as `'in 1 hour'` as in Resend), an email waits as `scheduled`. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
+With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`, or a phrase such as `'in 1 hour'` or `'tomorrow at 9am'` as in Resend), an email waits as `scheduled`. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
 
 ### Streams
 
