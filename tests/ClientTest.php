@@ -7,6 +7,7 @@ namespace Postilon\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Postilon\Client;
+use Postilon\Http\Response;
 
 final class ClientTest extends TestCase
 {
@@ -58,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.1.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.2.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -75,14 +76,14 @@ final class ClientTest extends TestCase
     public function testSendsNoBodyOrContentTypeOnGetAndBuildsListQueries(): void
     {
         $this->transport->respond = static fn () => FakeTransport::json(200, ['object' => 'list', 'data' => [], 'count' => 0, 'total' => 0, 'has_more' => false]);
-        $page = $this->client->emails->list(['status' => 'bounced', 'q' => 'jane doe', 'source' => 'api', 'stream' => 'receipts', 'days' => 7, 'limit' => 50, 'offset' => 100]);
+        $page = $this->client->emails->list(['status' => 'bounced', 'q' => 'jane doe', 'source' => 'api', 'stream' => 'receipts', 'api_key_id' => 'key_1', 'days' => 7, 'limit' => 50, 'offset' => 100]);
 
         $this->assertSame(['object' => 'list', 'data' => [], 'count' => 0, 'total' => 0, 'has_more' => false], $page);
         $call = $this->transport->calls[0];
         $this->assertSame('GET', $call['method']);
         $this->assertNull($call['raw_body']);
         $this->assertArrayNotHasKey('content-type', $call['headers']);
-        $this->assertSame('https://api.postilon.com/v1/emails?status=bounced&q=jane+doe&source=api&stream=receipts&days=7&limit=50&offset=100', $call['url']);
+        $this->assertSame('https://api.postilon.com/v1/emails?status=bounced&q=jane+doe&source=api&stream=receipts&api_key_id=key_1&days=7&limit=50&offset=100', $call['url']);
     }
 
     public function testOmitsNullQueryParameters(): void
@@ -243,6 +244,28 @@ final class ClientTest extends TestCase
         yield 'inboxes.createLabel' => [static fn (Client $c) => $c->inboxes->createLabel('ibx_1', ['name' => 'Billing', 'color' => '#2563EB']), 'POST', '/v1/inboxes/ibx_1/labels', ['name' => 'Billing', 'color' => '#2563EB']];
         yield 'inboxes.updateLabel' => [static fn (Client $c) => $c->inboxes->updateLabel('ibx_1', 'lbl_1', ['name' => 'Invoices']), 'PATCH', '/v1/inboxes/ibx_1/labels/lbl_1', ['name' => 'Invoices']];
         yield 'inboxes.deleteLabel' => [static fn (Client $c) => $c->inboxes->deleteLabel('ibx_1', 'lbl_1'), 'DELETE', '/v1/inboxes/ibx_1/labels/lbl_1', null];
+
+        $key = ['name' => 'Billing service', 'scope' => 'sending_access', 'environment' => 'live', 'expires_in_days' => 90, 'domain_id' => 'dom_1', 'stream' => 'receipts'];
+        yield 'apiKeys.create' => [static fn (Client $c) => $c->apiKeys->create($key), 'POST', '/v1/api-keys', $key];
+        yield 'apiKeys.list' => [static fn (Client $c) => $c->apiKeys->list(['limit' => 10]), 'GET', '/v1/api-keys?limit=10', null];
+        yield 'apiKeys.revoke' => [static fn (Client $c) => $c->apiKeys->revoke('key_1'), 'POST', '/v1/api-keys/key_1/revoke', null];
+        yield 'apiKeys.delete' => [static fn (Client $c) => $c->apiKeys->delete('key_1'), 'DELETE', '/v1/api-keys/key_1', null];
+        yield 'credits.get' => [static fn (Client $c) => $c->credits->get(), 'GET', '/v1/credits', null];
+        yield 'credits.get with tz' => [static fn (Client $c) => $c->credits->get(['tz' => 'Asia/Jakarta']), 'GET', '/v1/credits?tz=Asia%2FJakarta', null];
+        yield 'credits.listLedger' => [static fn (Client $c) => $c->credits->listLedger(['limit' => 50, 'offset' => 50]), 'GET', '/v1/credits/ledger?limit=50&offset=50', null];
+        yield 'workspaces.usage' => [static fn (Client $c) => $c->workspaces->usage(), 'GET', '/v1/workspaces/usage', null];
+    }
+
+    public function testExportsEmailsAsCsv(): void
+    {
+        $csv = "id,from,to,subject,status,stream,transport,dkim_signed,credits_used,created_at\nmsg_1,a@acme.com,b@example.com,Hi,delivered,transactional,rest_api,true,1,2026-12-20T09:00:00Z\n";
+        $this->transport->respond = static fn () => new Response(200, ['content-type' => 'text/csv'], $csv);
+
+        $this->assertSame($csv, $this->client->emails->exportCsv());
+        $call = $this->transport->calls[0];
+        $this->assertSame('GET', $call['method']);
+        $this->assertSame('https://api.postilon.com/v1/emails/export.csv', $call['url']);
+        $this->assertNull($call['raw_body']);
     }
 
     public function testSendsIdempotencyKeysForEventsAndInboxEmails(): void
@@ -267,7 +290,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.1.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.2.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

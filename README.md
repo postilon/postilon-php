@@ -54,7 +54,7 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params)`, `get($id)`, `list($params)`, `cancel($id)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params)`, `get($id)`, `list($params)`, `cancel($id)`, `exportCsv()` |
 | `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
@@ -72,6 +72,9 @@ A retry with the same key and body returns the original response. The same key w
 | `$postilon->events` | `send($params, idempotencyKey:)`, `create($params)`, `list()`, `get($event)`, `update($event, $params)`, `delete($event)` |
 | `$postilon->analytics` | `get($params)` |
 | `$postilon->marketing` | `usage()`, `getSettings()`, `updateSettings($params)` |
+| `$postilon->apiKeys` | `create($params)`, `list($params)`, `revoke($id)`, `delete($id)` |
+| `$postilon->credits` | `get($params)`, `listLedger($params)` |
+| `$postilon->workspaces` | `usage()` |
 
 ### Batch, scheduling and cancelling
 
@@ -217,6 +220,22 @@ $last = end($emails['data']);
 $postilon->inboxes->reply('support@reply.acme.com', $thread['id'], $last['id'], ['text' => 'Thanks, we are on it.'], idempotencyKey: "reply-{$last['id']}");
 $postilon->inboxes->updateThread('support@reply.acme.com', $thread['id'], ['folder' => 'archive']);
 ```
+
+## API keys and credits
+
+The `token` of a new API key is returned only once, so store it right away:
+
+```php
+$created = $postilon->apiKeys->create(['name' => 'Billing service', 'scope' => 'sending_access', 'stream' => 'receipts']);
+$token = $created['token']; // ps_live_…
+
+$sent = $postilon->emails->list(['api_key_id' => $created['api_key']['id']]); // emails this key sent
+$postilon->apiKeys->revoke($created['api_key']['id']); // stops it at once
+```
+
+`create` also takes `environment` (`live` or `test`), `expires_in_days` and `domain_id`, which lets the key send only from that domain. A key cannot create one that may do more than itself (`403 insufficient_scope`).
+
+`$postilon->credits->get()` returns the `credit_balance`, the `next_expiry` and `live_sent_24h`; `listLedger(['limit' => …, 'offset' => …])` lists every change of the balance, newest first. Credits are bought in the dashboard. `$postilon->workspaces->usage()` returns the domains and members against the workspace's limits, and `$postilon->emails->exportCsv()` every email of the workspace as CSV text.
 
 ## Errors
 

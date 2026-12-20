@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Postilon\Resources;
+
+/** API keys of the workspace. A key cannot create one that may do more than itself. */
+final class ApiKeys extends BaseResource
+{
+    /**
+     * `POST /v1/api-keys`: `name`, and optionally `scope` (`full_access` or `sending_access`),
+     * `environment` (`live` or `test`), `expires_in_days`, `domain_id` and `stream`. Returns
+     * `api_key` and `token`, the key itself, shown only this once.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function create(array $params): array
+    {
+        return $this->json('POST', '/v1/api-keys', body: $params);
+    }
+
+    /**
+     * Keys without their secret.
+     *
+     * @param array<string, int|null> $params `limit` and `offset`.
+     * @return array<string, mixed>
+     */
+    public function list(array $params = []): array
+    {
+        return $this->json('GET', '/v1/api-keys', $params);
+    }
+
+    /**
+     * Stops the key at once; it stays listed as `revoked`.
+     *
+     * @return array<string, mixed>
+     */
+    public function revoke(string $apiKeyId): array
+    {
+        return $this->json('POST', '/v1/api-keys/' . self::id($apiKeyId) . '/revoke');
+    }
+
+    /** @return array<string, mixed> */
+    public function delete(string $apiKeyId): array
+    {
+        return $this->json('DELETE', '/v1/api-keys/' . self::id($apiKeyId));
+    }
+}

@@ -8,10 +8,12 @@ use Postilon\Exception\PostilonException;
 use Postilon\Http\CurlTransport;
 use Postilon\Http\Transport;
 use Postilon\Resources\Analytics;
+use Postilon\Resources\ApiKeys;
 use Postilon\Resources\Automations;
 use Postilon\Resources\Broadcasts;
 use Postilon\Resources\ContactProperties;
 use Postilon\Resources\Contacts;
+use Postilon\Resources\Credits;
 use Postilon\Resources\Domains;
 use Postilon\Resources\Emails;
 use Postilon\Resources\Events;
@@ -25,6 +27,7 @@ use Postilon\Resources\Suppressions;
 use Postilon\Resources\Templates;
 use Postilon\Resources\Topics;
 use Postilon\Resources\Webhooks;
+use Postilon\Resources\Workspaces;
 
 /**
  * Client for the Postilon API. Requests are associative arrays with the API's own field names,
@@ -38,7 +41,7 @@ use Postilon\Resources\Webhooks;
  */
 final class Client
 {
-    public const VERSION = '1.1.0';
+    public const VERSION = '1.2.0';
     public const DEFAULT_BASE_URL = 'https://api.postilon.com';
 
     public readonly Emails $emails;
@@ -59,6 +62,9 @@ final class Client
     public readonly Events $events;
     public readonly Analytics $analytics;
     public readonly Marketing $marketing;
+    public readonly ApiKeys $apiKeys;
+    public readonly Credits $credits;
+    public readonly Workspaces $workspaces;
 
     private readonly string $baseUrl;
     private readonly Transport $transport;
@@ -97,6 +103,9 @@ final class Client
         $this->events = new Events($request);
         $this->analytics = new Analytics($request);
         $this->marketing = new Marketing($request);
+        $this->apiKeys = new ApiKeys($request);
+        $this->credits = new Credits($request);
+        $this->workspaces = new Workspaces($request);
     }
 
     /**

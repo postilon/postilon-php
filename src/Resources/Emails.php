@@ -42,7 +42,8 @@ final class Emails extends BaseResource
 
     /**
      * `GET /v1/emails`, newest first. Takes `limit`, `offset`, `status`, `q` (searches the subject,
-     * ID, sender and recipients), `source` (`api` or `smtp`), `stream` and `days`.
+     * ID, sender and recipients), `source` (`api` or `smtp`), `stream`, `api_key_id` (emails sent
+     * with this API key) and `days`.
      *
      * @param array<string, string|int|null> $params
      * @return array<string, mixed>
@@ -61,5 +62,11 @@ final class Emails extends BaseResource
     public function cancel(string $emailId): array
     {
         return $this->json('POST', '/v1/emails/' . self::id($emailId) . '/cancel');
+    }
+
+    /** `GET /v1/emails/export.csv`: every email of the workspace as CSV text, newest first. */
+    public function exportCsv(): string
+    {
+        return ($this->request)('GET', '/v1/emails/export.csv', raw: true);
     }
 }
