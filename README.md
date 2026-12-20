@@ -68,7 +68,7 @@ A retry with the same key and body returns the original response. The same key w
 | `$postilon->segments` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listContacts($id, $params)` |
 | `$postilon->topics` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
 | `$postilon->broadcasts` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `send($id, $params)`, `cancel($id)`, `duplicate($id)`, `test($id, $params)`, `listRecipients($id, $params)` |
-| `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `activate($id)`, `pause($id)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)` |
+| `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `activate($id)`, `pause($id)`, `testStep($id, $stepKey, $params)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)` |
 | `$postilon->events` | `send($params, idempotencyKey:)`, `create($params)`, `list()`, `get($event)`, `update($event, $params)`, `delete($event)` |
 | `$postilon->analytics` | `get($params)` |
 | `$postilon->marketing` | `usage()`, `getSettings()`, `updateSettings($params)` |
@@ -204,6 +204,30 @@ $postilon->events->send(
 
 $runs = $postilon->automations->listRuns('aut_…', ['status' => 'running,failed']);
 ```
+
+A condition can split the run into [branches](https://postilon.com/docs/automations#branches); `testStep` sends one email step, in any branch, as a test:
+
+```php
+$automation = $postilon->automations->create([
+    'name' => 'Welcome series',
+    'trigger' => ['type' => 'event', 'event_name' => 'user.created'],
+    'steps' => [[
+        'key' => 'is_pro',
+        'type' => 'condition',
+        'config' => ['type' => 'rule', 'field' => 'event.plan', 'operator' => 'eq', 'value' => 'pro'],
+        'branches' => [
+            'condition_met' => [['key' => 'pro_welcome', 'type' => 'send_email', 'config' => ['from' => 'Acme <hello@news.acme.com>', 'subject' => 'Welcome to Pro', 'html' => '<p>…</p>']]],
+            'condition_not_met' => [
+                ['key' => 'wait', 'type' => 'delay', 'config' => ['duration' => '3 days']],
+                ['key' => 'upgrade', 'type' => 'send_email', 'config' => ['from' => 'Acme <hello@news.acme.com>', 'subject' => 'Three things Pro does', 'html' => '<p>…</p>']],
+            ],
+        ],
+    ]],
+]);
+$postilon->automations->testStep($automation['id'], 'upgrade', ['to' => ['you@acme.com'], 'payload' => ['plan' => 'free']]);
+```
+
+A run's `steps` give the `branch` each condition with branches took.
 
 ## Inboxes
 

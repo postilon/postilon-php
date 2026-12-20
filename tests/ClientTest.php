@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.2.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.3.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -212,6 +212,12 @@ final class ClientTest extends TestCase
         yield 'automations.delete' => [static fn (Client $c) => $c->automations->delete('aut_1'), 'DELETE', '/v1/automations/aut_1', null];
         yield 'automations.activate' => [static fn (Client $c) => $c->automations->activate('aut_1'), 'POST', '/v1/automations/aut_1/activate', null];
         yield 'automations.pause' => [static fn (Client $c) => $c->automations->pause('aut_1'), 'POST', '/v1/automations/aut_1/pause', null];
+        yield 'automations.testStep' => [static fn (Client $c) => $c->automations->testStep('aut_1', 'upgrade', ['to' => ['you@acme.com'], 'payload' => ['plan' => 'free']]), 'POST', '/v1/automations/aut_1/steps/upgrade/test', ['to' => ['you@acme.com'], 'payload' => ['plan' => 'free']]];
+        $branched = ['steps' => [['key' => 'is_pro', 'type' => 'condition', 'config' => ['type' => 'rule', 'field' => 'event.plan', 'operator' => 'eq', 'value' => 'pro'], 'branches' => [
+            'condition_met' => [['key' => 'has_plan', 'type' => 'condition', 'config' => ['type' => 'rule', 'field' => 'contact.plan', 'operator' => 'exists'], 'branches' => ['condition_met' => [], 'condition_not_met' => []]]],
+            'condition_not_met' => [['key' => 'wait', 'type' => 'delay', 'config' => ['duration' => '3 days']]],
+        ]]]];
+        yield 'automations.update with branches' => [static fn (Client $c) => $c->automations->update('aut_1', $branched), 'PATCH', '/v1/automations/aut_1', $branched];
         yield 'automations.listRuns' => [static fn (Client $c) => $c->automations->listRuns('aut_1', ['status' => 'running,failed']), 'GET', '/v1/automations/aut_1/runs?status=running%2Cfailed', null];
         yield 'automations.getRun' => [static fn (Client $c) => $c->automations->getRun('aut_1', 'run_1'), 'GET', '/v1/automations/aut_1/runs/run_1', null];
         yield 'automations.cancelRun' => [static fn (Client $c) => $c->automations->cancelRun('aut_1', 'run_1'), 'POST', '/v1/automations/aut_1/runs/run_1/cancel', null];
@@ -290,7 +296,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.2.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.3.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

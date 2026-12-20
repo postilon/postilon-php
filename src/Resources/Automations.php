@@ -81,6 +81,18 @@ final class Automations extends BaseResource
     }
 
     /**
+     * Sends a `send_email` step, in any branch, as a test to up to 5 addresses:
+     * `['to' => ['you@acme.com'], 'payload' => ['plan' => 'free']]`, `payload` filling `{{ event.* }}`.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function testStep(string $automationId, string $stepKey, array $params): array
+    {
+        return $this->json('POST', '/v1/automations/' . self::id($automationId) . '/steps/' . self::id($stepKey) . '/test', body: $params);
+    }
+
+    /**
      * The automation's runs, newest first.
      *
      * @param array<string, string|int|null> $params `status` (comma-separated, such as `running,failed`), `limit` and `offset`.
