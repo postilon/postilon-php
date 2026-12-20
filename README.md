@@ -29,7 +29,7 @@ $email = $postilon->emails->send([
 // ['id' => 'msg_…', 'status' => 'queued', …]
 ```
 
-Requests are associative arrays with the API's own field names, and every method returns the decoded JSON response as an array. `send` takes every field of [`POST /v1/emails`](https://postilon.com/docs/sending): `cc`, `bcc`, `reply_to`, `headers`, `tags`, `attachments`, `template_id` with `variables` (strings or numbers), `scheduled_at` and `stream`.
+Requests are associative arrays with the API's own field names, and every method returns the decoded JSON response as an array. `send` takes every field of [`POST /v1/emails`](https://postilon.com/docs/sending): `cc`, `bcc`, `reply_to` (one address or a list), `headers`, `tags`, `attachments`, `template_id` with `variables` (strings or numbers) or, as in Resend, `'template' => ['id' => …, 'variables' => […]]`, `scheduled_at` and `stream`.
 
 `new Client($key, baseUrl: 'http://localhost:8080')` changes the API address. Requests time out after 30 seconds; for another timeout, pass `transport: new Postilon\Http\CurlTransport(timeout: 10)`. Any `Postilon\Http\Transport` works there, such as a fake in your tests.
 
