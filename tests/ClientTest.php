@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.3.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.4.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -133,6 +133,7 @@ final class ClientTest extends TestCase
         yield 'suppressions.create' => [static fn (Client $c) => $c->suppressions->create(['email_address' => 'jane@example.com']), 'POST', '/v1/suppressions', ['email_address' => 'jane@example.com']];
         yield 'suppressions.create in a stream' => [static fn (Client $c) => $c->suppressions->create(['email_address' => 'jane@example.com', 'reason' => 'unsubscribe', 'stream' => 'newsletter']), 'POST', '/v1/suppressions', ['email_address' => 'jane@example.com', 'reason' => 'unsubscribe', 'stream' => 'newsletter']];
         yield 'suppressions.delete' => [static fn (Client $c) => $c->suppressions->delete('sup_1'), 'DELETE', '/v1/suppressions/sup_1', null];
+        yield 'webhooks.create with inbox events' => [static fn (Client $c) => $c->webhooks->create(['url' => 'https://acme.com/hook', 'subscribed_events' => ['inbox.email.received', '*']]), 'POST', '/v1/webhooks', ['url' => 'https://acme.com/hook', 'subscribed_events' => ['inbox.email.received', '*']]];
         yield 'webhooks.create' => [static fn (Client $c) => $c->webhooks->create(['url' => 'https://acme.com/hook', 'subscribed_events' => ['email.bounced']]), 'POST', '/v1/webhooks', ['url' => 'https://acme.com/hook', 'subscribed_events' => ['email.bounced']]];
         yield 'webhooks.list' => [static fn (Client $c) => $c->webhooks->list(), 'GET', '/v1/webhooks', null];
         yield 'webhooks.get' => [static fn (Client $c) => $c->webhooks->get('wh_1'), 'GET', '/v1/webhooks/wh_1', null];
@@ -218,6 +219,11 @@ final class ClientTest extends TestCase
             'condition_not_met' => [['key' => 'wait', 'type' => 'delay', 'config' => ['duration' => '3 days']]],
         ]]]];
         yield 'automations.update with branches' => [static fn (Client $c) => $c->automations->update('aut_1', $branched), 'PATCH', '/v1/automations/aut_1', $branched];
+        $contactSteps = ['steps' => [
+            ['key' => 'join', 'type' => 'add_to_segment', 'config' => ['segment_id' => 'seg_1']],
+            ['key' => 'mark', 'type' => 'contact_update', 'config' => ['first_name' => 'Ann', 'properties' => ['plan' => 'pro', 'trial_ends' => null]]],
+        ]];
+        yield 'automations.update with contact steps' => [static fn (Client $c) => $c->automations->update('aut_1', $contactSteps), 'PATCH', '/v1/automations/aut_1', $contactSteps];
         yield 'automations.listRuns' => [static fn (Client $c) => $c->automations->listRuns('aut_1', ['status' => 'running,failed']), 'GET', '/v1/automations/aut_1/runs?status=running%2Cfailed', null];
         yield 'automations.getRun' => [static fn (Client $c) => $c->automations->getRun('aut_1', 'run_1'), 'GET', '/v1/automations/aut_1/runs/run_1', null];
         yield 'automations.cancelRun' => [static fn (Client $c) => $c->automations->cancelRun('aut_1', 'run_1'), 'POST', '/v1/automations/aut_1/runs/run_1/cancel', null];
@@ -296,7 +302,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.3.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.4.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

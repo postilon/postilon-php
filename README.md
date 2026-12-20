@@ -229,6 +229,17 @@ $postilon->automations->testStep($automation['id'], 'upgrade', ['to' => ['you@ac
 
 A run's `steps` give the `branch` each condition with branches took.
 
+Two steps [change the contact](https://postilon.com/docs/automations#add-to-segment-and-update-contact) instead of sending email: `add_to_segment` adds it to a segment, and `contact_update` changes it as `$postilon->contacts->update` does (`properties` are merged, and `null` removes one):
+
+```php
+'steps' => [
+    ['key' => 'join_customers', 'type' => 'add_to_segment', 'config' => ['segment_id' => 'seg_…']],
+    ['key' => 'mark_onboarded', 'type' => 'contact_update', 'config' => ['properties' => ['plan' => 'pro', 'trial_ends' => null]]],
+],
+```
+
+In a run, such a step has the `segment_id` it added the contact to, or the `changes` it made, such as `['properties' => ['plan' => 'pro']]`. One that changes nothing completes with the `reason` `already_in_segment` or `no_change`; one whose segment or property was deleted fails the run (`segment_not_found`, `property_not_found`, `property_type_mismatch`).
+
 ## Inboxes
 
 An inbox keeps the mail to one address on an inbound domain in threads you can read, label and answer. `$inbox` is the inbox's ID or its address. Sending and replying need a live key and take an idempotency key ([Inboxes](https://postilon.com/docs/inboxes)):
@@ -317,6 +328,8 @@ if ($event['type'] === 'email.bounced') {
 }
 http_response_code(200);
 ```
+
+Besides the email events, webhooks can subscribe to [inbox events](https://postilon.com/docs/webhooks#inbox-events): `inbox.created`, `inbox.updated`, `inbox.deleted`, `inbox.thread.created`, `inbox.email.received`, `inbox.email.sent`, `inbox.thread.folder.updated`, `inbox.thread.read.updated` and `inbox.thread.labels.updated`. Their `data` has `source` and `inbox_id`, and for a thread event `thread`, such as `$event['data']['thread']` and `$event['data']['email']` (the message without its `html` and `text`) for `inbox.email.received`. `'subscribed_events' => ['*']` gets every type, including those added later.
 
 `$postilon->webhooks->verifySignature(...)` is the same function. Answer with a `2xx` within 8 seconds and do slow work afterwards. Events can arrive more than once and out of order, so use the event `id` to ignore duplicates. See [Webhooks](https://postilon.com/docs/webhooks).
 
