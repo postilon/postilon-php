@@ -65,6 +65,22 @@ final class ErrorTest extends TestCase
         $this->assertSame([409, 'stream_in_use'], [$e->status, $e->errorCode]);
     }
 
+    public function testThrowsTemplateAndRescheduleErrors(): void
+    {
+        $cases = [
+            [422, 'template_not_published', fn () => $this->client->emails->send(['from' => 'a@acme.com', 'to' => 'b@example.com', 'template_id' => 'tmpl_1'])],
+            [422, 'missing_template_variable', fn () => $this->client->emails->send(['from' => 'a@acme.com', 'to' => 'b@example.com', 'template_id' => 'tmpl_1'])],
+            [422, 'invalid_template_variable', fn () => $this->client->emails->send(['from' => 'a@acme.com', 'to' => 'b@example.com', 'template_id' => 'tmpl_1', 'variables' => ['total' => 'many']])],
+            [400, 'invalid_scheduled_at', fn () => $this->client->emails->update('msg_1', ['scheduled_at' => 'tomorrow'])],
+            [409, 'cannot_reschedule', fn () => $this->client->emails->update('msg_1', ['scheduled_at' => '2026-11-02T09:00:00Z'])],
+        ];
+        foreach ($cases as [$status, $code, $invoke]) {
+            $this->transport->respond = static fn () => FakeTransport::json($status, ['error' => ['code' => $code, 'message' => 'Refused.']]);
+            $e = $this->catch($invoke);
+            $this->assertSame([$status, $code], [$e->status, $e->errorCode]);
+        }
+    }
+
     public function testReadsXRateLimitResetOn429RateLimitExceeded(): void
     {
         $this->transport->respond = static fn () => FakeTransport::json(

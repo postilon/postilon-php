@@ -29,7 +29,7 @@ $email = $postilon->emails->send([
 // ['id' => 'msg_…', 'status' => 'queued', …]
 ```
 
-Requests are associative arrays with the API's own field names, and every method returns the decoded JSON response as an array. `send` takes every field of [`POST /v1/emails`](https://postilon.com/docs/sending): `cc`, `bcc`, `reply_to`, `headers`, `tags`, `attachments`, `template_id` with `variables`, `scheduled_at` and `stream`.
+Requests are associative arrays with the API's own field names, and every method returns the decoded JSON response as an array. `send` takes every field of [`POST /v1/emails`](https://postilon.com/docs/sending): `cc`, `bcc`, `reply_to`, `headers`, `tags`, `attachments`, `template_id` with `variables` (strings or numbers), `scheduled_at` and `stream`.
 
 `new Client($key, baseUrl: 'http://localhost:8080')` changes the API address. Requests time out after 30 seconds; for another timeout, pass `transport: new Postilon\Http\CurlTransport(timeout: 10)`. Any `Postilon\Http\Transport` works there, such as a fake in your tests.
 
@@ -54,9 +54,9 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params)`, `get($id)`, `list($params)`, `cancel($id)`, `exportCsv()` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `exportCsv()` |
 | `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
-| `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)` |
+| `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
 | `$postilon->suppressions` | `list($params)`, `create($params)`, `delete($id)` |
 | `$postilon->webhooks` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `test($id)`, `listEventTypes()`, `listDeliveries($params)`, `replayDelivery($id)`, `verifySignature(…)` |
@@ -76,7 +76,7 @@ A retry with the same key and body returns the original response. The same key w
 | `$postilon->credits` | `get($params)`, `listLedger($params)` |
 | `$postilon->workspaces` | `usage()` |
 
-### Batch, scheduling and cancelling
+### Batch, scheduling and canceling
 
 `sendBatch` sends up to 100 emails in one request, all or nothing. They share `from`, `subject`, `html`, `text` and `template_id`; each item has its own `to` and `variables`:
 
@@ -91,7 +91,7 @@ $postilon->emails->sendBatch([
 ]);
 ```
 
-With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`), an email waits as `scheduled`. `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
+With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`), an email waits as `scheduled`. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
 
 ### Streams
 
@@ -135,8 +135,17 @@ $postilon->emails->send([
 $domain = $postilon->domains->create(['domain_name' => 'acme.com']); // add $domain['dns_records'] at your DNS host
 $postilon->domains->verify($domain['id']);
 
-$template = $postilon->templates->create(['name' => 'Welcome', 'subject_template' => 'Hi {{ name }}', 'html_template' => '<p>Hi {{ name }}</p>']);
-$postilon->emails->send(['from' => 'hello@acme.com', 'to' => 'jane@example.com', 'template_id' => $template['id'], 'variables' => ['name' => 'Jane']]);
+$template = $postilon->templates->create([
+    'name' => 'Welcome',
+    'subject_template' => 'Hi {{ name }}',
+    'html_template' => '<p>Hi {{ name }}, you have {{ credits }} credits.</p>',
+    'variables' => [
+        ['key' => 'name', 'type' => 'string', 'fallback_value' => 'there'],
+        ['key' => 'credits', 'type' => 'number', 'fallback_value' => null],
+    ],
+]);
+$postilon->templates->publish($template['id']); // emails use the published version
+$postilon->emails->send(['from' => 'hello@acme.com', 'to' => 'jane@example.com', 'template_id' => $template['id'], 'variables' => ['name' => 'Jane', 'credits' => 3000]]);
 
 $postilon->suppressions->create(['email_address' => 'jane@example.com']); // every stream
 $postilon->suppressions->create(['email_address' => 'omar@example.com', 'reason' => 'unsubscribe', 'stream' => 'newsletter']);
@@ -146,6 +155,8 @@ $webhook = $postilon->webhooks->create(['url' => 'https://acme.com/webhooks/post
 $deliveries = $postilon->webhooks->listDeliveries(['webhook_id' => $webhook['id']]);
 $postilon->webhooks->replayDelivery($deliveries['data'][0]['id']);
 ```
+
+Editing a template changes its draft; emails are sent with the version last published. `status` is `draft` until the first `publish`, then `published`, and `has_unpublished_versions` says whether the draft differs from what is sent. A declared variable without a `fallback_value` must be sent (`422 missing_template_variable`), and a `number` variable takes a number (`422 invalid_template_variable`); sending with a template never published fails with `422 template_not_published`. `duplicate` copies the draft into a new draft template named "… (copy)".
 
 ### Tracking domain and analytics
 

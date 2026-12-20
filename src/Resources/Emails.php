@@ -54,6 +54,19 @@ final class Emails extends BaseResource
     }
 
     /**
+     * `PATCH /v1/emails/{id}`: moves a scheduled email to a new `scheduled_at` in the future
+     * (`400 invalid_scheduled_at` otherwise), and adds an `email.rescheduled` event. Fails with
+     * `409 cannot_reschedule` once it is no longer `scheduled`.
+     *
+     * @param array{scheduled_at: string} $params
+     * @return array<string, mixed>
+     */
+    public function update(string $emailId, array $params): array
+    {
+        return $this->json('PATCH', '/v1/emails/' . self::id($emailId), body: $params);
+    }
+
+    /**
      * `POST /v1/emails/{id}/cancel`: a queued or scheduled email; fails with `409 cannot_cancel`
      * once delivery started.
      *

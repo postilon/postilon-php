@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.5.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.6.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -109,10 +109,11 @@ final class ClientTest extends TestCase
     /** @return iterable<string, array{\Closure(Client): mixed, string, string, ?array<string, mixed>}> */
     public static function routes(): iterable
     {
-        $batch = ['from' => 'a@acme.com', 'stream' => 'receipts', 'batch' => [['to' => 'b@example.com', 'variables' => ['n' => '1']]]];
+        $batch = ['from' => 'a@acme.com', 'stream' => 'receipts', 'batch' => [['to' => 'b@example.com', 'variables' => ['n' => '1', 'total' => 19.9]]]];
         yield 'emails.sendBatch' => [static fn (Client $c) => $c->emails->sendBatch($batch), 'POST', '/v1/emails/batch', $batch];
         yield 'emails.get' => [static fn (Client $c) => $c->emails->get('msg_1'), 'GET', '/v1/emails/msg_1', null];
         yield 'emails.list' => [static fn (Client $c) => $c->emails->list(), 'GET', '/v1/emails', null];
+        yield 'emails.update' => [static fn (Client $c) => $c->emails->update('msg_1', ['scheduled_at' => '2026-11-02T09:00:00Z']), 'PATCH', '/v1/emails/msg_1', ['scheduled_at' => '2026-11-02T09:00:00Z']];
         yield 'emails.cancel' => [static fn (Client $c) => $c->emails->cancel('msg_1'), 'POST', '/v1/emails/msg_1/cancel', null];
         yield 'domains.create' => [static fn (Client $c) => $c->domains->create(['domain_name' => 'acme.com']), 'POST', '/v1/domains', ['domain_name' => 'acme.com']];
         yield 'domains.list' => [static fn (Client $c) => $c->domains->list(), 'GET', '/v1/domains', null];
@@ -125,6 +126,9 @@ final class ClientTest extends TestCase
         yield 'templates.list' => [static fn (Client $c) => $c->templates->list(['limit' => 5]), 'GET', '/v1/templates?limit=5', null];
         yield 'templates.get' => [static fn (Client $c) => $c->templates->get('tmpl_1'), 'GET', '/v1/templates/tmpl_1', null];
         yield 'templates.update' => [static fn (Client $c) => $c->templates->update('tmpl_1', ['html_template' => '<p/>']), 'PATCH', '/v1/templates/tmpl_1', ['html_template' => '<p/>']];
+        yield 'templates.update variables' => [static fn (Client $c) => $c->templates->update('tmpl_1', ['variables' => ['name', ['key' => 'total', 'type' => 'number', 'fallback_value' => 0]]]), 'PATCH', '/v1/templates/tmpl_1', ['variables' => ['name', ['key' => 'total', 'type' => 'number', 'fallback_value' => 0]]]];
+        yield 'templates.publish' => [static fn (Client $c) => $c->templates->publish('tmpl_1'), 'POST', '/v1/templates/tmpl_1/publish', null];
+        yield 'templates.duplicate' => [static fn (Client $c) => $c->templates->duplicate('tmpl_1'), 'POST', '/v1/templates/tmpl_1/duplicate', null];
         yield 'templates.delete' => [static fn (Client $c) => $c->templates->delete('tmpl_1'), 'DELETE', '/v1/templates/tmpl_1', null];
         yield 'files.upload' => [static fn (Client $c) => $c->files->upload(['filename' => 'a.pdf', 'content_type' => 'application/pdf', 'content' => 'JVBERi0=']), 'POST', '/v1/files', ['filename' => 'a.pdf', 'content_type' => 'application/pdf', 'content' => 'JVBERi0=']];
         yield 'files.list' => [static fn (Client $c) => $c->files->list(), 'GET', '/v1/files', null];
@@ -311,7 +315,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.5.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.6.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);
