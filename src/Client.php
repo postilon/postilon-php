@@ -7,13 +7,23 @@ namespace Postilon;
 use Postilon\Exception\PostilonException;
 use Postilon\Http\CurlTransport;
 use Postilon\Http\Transport;
+use Postilon\Resources\Analytics;
+use Postilon\Resources\Automations;
+use Postilon\Resources\Broadcasts;
+use Postilon\Resources\ContactProperties;
+use Postilon\Resources\Contacts;
 use Postilon\Resources\Domains;
 use Postilon\Resources\Emails;
+use Postilon\Resources\Events;
 use Postilon\Resources\Files;
+use Postilon\Resources\Inboxes;
 use Postilon\Resources\Inbound;
+use Postilon\Resources\Marketing;
+use Postilon\Resources\Segments;
 use Postilon\Resources\Streams;
 use Postilon\Resources\Suppressions;
 use Postilon\Resources\Templates;
+use Postilon\Resources\Topics;
 use Postilon\Resources\Webhooks;
 
 /**
@@ -28,7 +38,7 @@ use Postilon\Resources\Webhooks;
  */
 final class Client
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
     public const DEFAULT_BASE_URL = 'https://api.postilon.com';
 
     public readonly Emails $emails;
@@ -39,6 +49,16 @@ final class Client
     public readonly Webhooks $webhooks;
     public readonly Inbound $inbound;
     public readonly Streams $streams;
+    public readonly Inboxes $inboxes;
+    public readonly Contacts $contacts;
+    public readonly ContactProperties $contactProperties;
+    public readonly Segments $segments;
+    public readonly Topics $topics;
+    public readonly Broadcasts $broadcasts;
+    public readonly Automations $automations;
+    public readonly Events $events;
+    public readonly Analytics $analytics;
+    public readonly Marketing $marketing;
 
     private readonly string $baseUrl;
     private readonly Transport $transport;
@@ -67,22 +87,34 @@ final class Client
         $this->webhooks = new Webhooks($request);
         $this->inbound = new Inbound($request);
         $this->streams = new Streams($request);
+        $this->inboxes = new Inboxes($request);
+        $this->contacts = new Contacts($request);
+        $this->contactProperties = new ContactProperties($request);
+        $this->segments = new Segments($request);
+        $this->topics = new Topics($request);
+        $this->broadcasts = new Broadcasts($request);
+        $this->automations = new Automations($request);
+        $this->events = new Events($request);
+        $this->analytics = new Analytics($request);
+        $this->marketing = new Marketing($request);
     }
 
     /**
      * Returns the decoded JSON response, or with `$raw` the body as it came.
      *
      * @param array<string, mixed> $query Null values are left out.
-     * @param array<string, mixed>|null $body
+     * @param array<string, mixed>|string|null $body An array is sent as JSON, a string as it is,
+     *     with `$contentType`.
      * @return array<mixed>|string
      */
     private function request(
         string $method,
         string $path,
         array $query = [],
-        ?array $body = null,
+        array|string|null $body = null,
         ?string $idempotencyKey = null,
         bool $raw = false,
+        ?string $contentType = null,
     ): array|string {
         $url = $this->baseUrl . $path;
         $query = array_filter($query, static fn ($value) => $value !== null);
@@ -96,8 +128,8 @@ final class Client
         ];
         $payload = null;
         if ($body !== null) {
-            $headers['Content-Type'] = 'application/json';
-            $payload = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $headers['Content-Type'] = $contentType ?? 'application/json';
+            $payload = is_string($body) ? $body : json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             $headers['Idempotency-Key'] = $idempotencyKey;

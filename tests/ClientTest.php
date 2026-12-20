@@ -58,7 +58,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.0.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.1.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -148,6 +148,113 @@ final class ClientTest extends TestCase
         yield 'streams.delete' => [static fn (Client $c) => $c->streams->delete('receipts'), 'DELETE', '/v1/streams/receipts', null];
         yield 'inbound.list' => [static fn (Client $c) => $c->inbound->list(['q' => 'order', 'limit' => 10]), 'GET', '/v1/inbound?q=order&limit=10', null];
         yield 'inbound.get' => [static fn (Client $c) => $c->inbound->get('inb_1'), 'GET', '/v1/inbound/inb_1', null];
+        yield 'domains.getTracking' => [static fn (Client $c) => $c->domains->getTracking('dom_1'), 'GET', '/v1/domains/dom_1/tracking', null];
+        yield 'domains.setTracking' => [static fn (Client $c) => $c->domains->setTracking('dom_1', ['subdomain' => 'links']), 'PUT', '/v1/domains/dom_1/tracking', ['subdomain' => 'links']];
+        yield 'domains.verifyTracking' => [static fn (Client $c) => $c->domains->verifyTracking('dom_1'), 'POST', '/v1/domains/dom_1/tracking/verify', null];
+        yield 'domains.deleteTracking' => [static fn (Client $c) => $c->domains->deleteTracking('dom_1'), 'DELETE', '/v1/domains/dom_1/tracking', null];
+        yield 'analytics.get' => [static fn (Client $c) => $c->analytics->get(['from' => '2026-12-01', 'to' => '2026-12-07', 'tz' => 'Asia/Jakarta', 'stream' => 'receipts', 'domain' => 'acme.com']), 'GET', '/v1/analytics?from=2026-12-01&to=2026-12-07&tz=Asia%2FJakarta&stream=receipts&domain=acme.com', null];
+        yield 'analytics.get days' => [static fn (Client $c) => $c->analytics->get(['days' => 7]), 'GET', '/v1/analytics?days=7', null];
+
+        $contact = ['email' => 'jane@example.com', 'first_name' => 'Jane', 'properties' => ['plan' => 'pro'], 'segments' => [['id' => 'seg_1']], 'topics' => [['id' => 'top_1', 'subscription' => 'opt_in']]];
+        yield 'contacts.create' => [static fn (Client $c) => $c->contacts->create($contact), 'POST', '/v1/contacts', $contact];
+        yield 'contacts.list' => [static fn (Client $c) => $c->contacts->list(['q' => 'jane', 'segment_id' => 'seg_1', 'limit' => 10]), 'GET', '/v1/contacts?q=jane&segment_id=seg_1&limit=10', null];
+        yield 'contacts.get by email' => [static fn (Client $c) => $c->contacts->get('jane@example.com'), 'GET', '/v1/contacts/jane%40example.com', null];
+        yield 'contacts.get by id' => [static fn (Client $c) => $c->contacts->get('con_1'), 'GET', '/v1/contacts/con_1', null];
+        yield 'contacts.update' => [static fn (Client $c) => $c->contacts->update('con_1', ['properties' => ['plan' => null]]), 'PATCH', '/v1/contacts/con_1', ['properties' => ['plan' => null]]];
+        yield 'contacts.delete' => [static fn (Client $c) => $c->contacts->delete('jane@example.com'), 'DELETE', '/v1/contacts/jane%40example.com', null];
+        yield 'contacts.listSegments' => [static fn (Client $c) => $c->contacts->listSegments('con_1'), 'GET', '/v1/contacts/con_1/segments', null];
+        yield 'contacts.addToSegment' => [static fn (Client $c) => $c->contacts->addToSegment('con_1', 'seg_1'), 'POST', '/v1/contacts/con_1/segments/seg_1', null];
+        yield 'contacts.removeFromSegment' => [static fn (Client $c) => $c->contacts->removeFromSegment('con_1', 'seg_1'), 'DELETE', '/v1/contacts/con_1/segments/seg_1', null];
+        yield 'contacts.listTopics' => [static fn (Client $c) => $c->contacts->listTopics('con_1'), 'GET', '/v1/contacts/con_1/topics', null];
+        yield 'contacts.updateTopics' => [static fn (Client $c) => $c->contacts->updateTopics('con_1', ['topics' => [['id' => 'top_1', 'subscription' => 'opt_out']]]), 'PATCH', '/v1/contacts/con_1/topics', ['topics' => [['id' => 'top_1', 'subscription' => 'opt_out']]]];
+        yield 'contacts.listImports' => [static fn (Client $c) => $c->contacts->listImports(), 'GET', '/v1/contacts/imports', null];
+        yield 'contacts.getImport' => [static fn (Client $c) => $c->contacts->getImport('imp_1'), 'GET', '/v1/contacts/imports/imp_1', null];
+        yield 'contactProperties.create' => [static fn (Client $c) => $c->contactProperties->create(['key' => 'plan', 'type' => 'string', 'fallback_value' => 'free']), 'POST', '/v1/contact-properties', ['key' => 'plan', 'type' => 'string', 'fallback_value' => 'free']];
+        yield 'contactProperties.list' => [static fn (Client $c) => $c->contactProperties->list(), 'GET', '/v1/contact-properties', null];
+        yield 'contactProperties.get' => [static fn (Client $c) => $c->contactProperties->get('prop_1'), 'GET', '/v1/contact-properties/prop_1', null];
+        yield 'contactProperties.update' => [static fn (Client $c) => $c->contactProperties->update('prop_1', ['fallback_value' => 'starter']), 'PATCH', '/v1/contact-properties/prop_1', ['fallback_value' => 'starter']];
+        yield 'contactProperties.delete' => [static fn (Client $c) => $c->contactProperties->delete('prop_1'), 'DELETE', '/v1/contact-properties/prop_1', null];
+        yield 'segments.create' => [static fn (Client $c) => $c->segments->create(['name' => 'Customers']), 'POST', '/v1/segments', ['name' => 'Customers']];
+        yield 'segments.list' => [static fn (Client $c) => $c->segments->list(), 'GET', '/v1/segments', null];
+        yield 'segments.get' => [static fn (Client $c) => $c->segments->get('seg_1'), 'GET', '/v1/segments/seg_1', null];
+        yield 'segments.update' => [static fn (Client $c) => $c->segments->update('seg_1', ['name' => 'Paying customers']), 'PATCH', '/v1/segments/seg_1', ['name' => 'Paying customers']];
+        yield 'segments.delete' => [static fn (Client $c) => $c->segments->delete('seg_1'), 'DELETE', '/v1/segments/seg_1', null];
+        yield 'segments.listContacts' => [static fn (Client $c) => $c->segments->listContacts('seg_1', ['offset' => 100]), 'GET', '/v1/segments/seg_1/contacts?offset=100', null];
+        $topic = ['name' => 'Product news', 'description' => 'What we ship', 'default_subscription' => 'opt_in', 'visibility' => 'public'];
+        yield 'topics.create' => [static fn (Client $c) => $c->topics->create($topic), 'POST', '/v1/topics', $topic];
+        yield 'topics.list' => [static fn (Client $c) => $c->topics->list(), 'GET', '/v1/topics', null];
+        yield 'topics.get' => [static fn (Client $c) => $c->topics->get('top_1'), 'GET', '/v1/topics/top_1', null];
+        yield 'topics.update' => [static fn (Client $c) => $c->topics->update('top_1', ['visibility' => 'private']), 'PATCH', '/v1/topics/top_1', ['visibility' => 'private']];
+        yield 'topics.delete' => [static fn (Client $c) => $c->topics->delete('top_1'), 'DELETE', '/v1/topics/top_1', null];
+        yield 'marketing.usage' => [static fn (Client $c) => $c->marketing->usage(), 'GET', '/v1/marketing/usage', null];
+        yield 'marketing.getSettings' => [static fn (Client $c) => $c->marketing->getSettings(), 'GET', '/v1/marketing/settings', null];
+        yield 'marketing.updateSettings' => [static fn (Client $c) => $c->marketing->updateSettings(['postal_address' => 'Jl. Sudirman 1, Jakarta']), 'PUT', '/v1/marketing/settings', ['postal_address' => 'Jl. Sudirman 1, Jakarta']];
+
+        $broadcast = ['name' => 'December news', 'from' => 'Acme <news@acme.com>', 'subject' => 'News', 'segment_id' => 'seg_1', 'html' => '<a href="{{ unsubscribe_url }}">Unsubscribe</a>', 'send' => true, 'scheduled_at' => '2026-12-24T09:00:00+07:00'];
+        yield 'broadcasts.create' => [static fn (Client $c) => $c->broadcasts->create($broadcast), 'POST', '/v1/broadcasts', $broadcast];
+        yield 'broadcasts.list' => [static fn (Client $c) => $c->broadcasts->list(['limit' => 20]), 'GET', '/v1/broadcasts?limit=20', null];
+        yield 'broadcasts.get' => [static fn (Client $c) => $c->broadcasts->get('bc_1'), 'GET', '/v1/broadcasts/bc_1', null];
+        yield 'broadcasts.update' => [static fn (Client $c) => $c->broadcasts->update('bc_1', ['subject' => 'Our news']), 'PATCH', '/v1/broadcasts/bc_1', ['subject' => 'Our news']];
+        yield 'broadcasts.delete' => [static fn (Client $c) => $c->broadcasts->delete('bc_1'), 'DELETE', '/v1/broadcasts/bc_1', null];
+        yield 'broadcasts.send now' => [static fn (Client $c) => $c->broadcasts->send('bc_1'), 'POST', '/v1/broadcasts/bc_1/send', null];
+        yield 'broadcasts.send scheduled' => [static fn (Client $c) => $c->broadcasts->send('bc_1', ['scheduled_at' => '2026-12-24T09:00:00+07:00']), 'POST', '/v1/broadcasts/bc_1/send', ['scheduled_at' => '2026-12-24T09:00:00+07:00']];
+        yield 'broadcasts.cancel' => [static fn (Client $c) => $c->broadcasts->cancel('bc_1'), 'POST', '/v1/broadcasts/bc_1/cancel', null];
+        yield 'broadcasts.duplicate' => [static fn (Client $c) => $c->broadcasts->duplicate('bc_1'), 'POST', '/v1/broadcasts/bc_1/duplicate', null];
+        yield 'broadcasts.test' => [static fn (Client $c) => $c->broadcasts->test('bc_1', ['to' => ['you@acme.com']]), 'POST', '/v1/broadcasts/bc_1/test', ['to' => ['you@acme.com']]];
+        yield 'broadcasts.listRecipients' => [static fn (Client $c) => $c->broadcasts->listRecipients('bc_1', ['status' => 'bounced']), 'GET', '/v1/broadcasts/bc_1/recipients?status=bounced', null];
+
+        $automation = ['name' => 'Welcome', 'trigger' => ['type' => 'event', 'event_name' => 'user.signed_up'], 'steps' => [['key' => 'wait', 'type' => 'delay', 'config' => ['duration' => '1d']]], 'status' => 'active'];
+        yield 'automations.create' => [static fn (Client $c) => $c->automations->create($automation), 'POST', '/v1/automations', $automation];
+        yield 'automations.list' => [static fn (Client $c) => $c->automations->list(['status' => 'active']), 'GET', '/v1/automations?status=active', null];
+        yield 'automations.get' => [static fn (Client $c) => $c->automations->get('aut_1'), 'GET', '/v1/automations/aut_1', null];
+        yield 'automations.update' => [static fn (Client $c) => $c->automations->update('aut_1', ['name' => 'Onboarding']), 'PATCH', '/v1/automations/aut_1', ['name' => 'Onboarding']];
+        yield 'automations.delete' => [static fn (Client $c) => $c->automations->delete('aut_1'), 'DELETE', '/v1/automations/aut_1', null];
+        yield 'automations.activate' => [static fn (Client $c) => $c->automations->activate('aut_1'), 'POST', '/v1/automations/aut_1/activate', null];
+        yield 'automations.pause' => [static fn (Client $c) => $c->automations->pause('aut_1'), 'POST', '/v1/automations/aut_1/pause', null];
+        yield 'automations.listRuns' => [static fn (Client $c) => $c->automations->listRuns('aut_1', ['status' => 'running,failed']), 'GET', '/v1/automations/aut_1/runs?status=running%2Cfailed', null];
+        yield 'automations.getRun' => [static fn (Client $c) => $c->automations->getRun('aut_1', 'run_1'), 'GET', '/v1/automations/aut_1/runs/run_1', null];
+        yield 'automations.cancelRun' => [static fn (Client $c) => $c->automations->cancelRun('aut_1', 'run_1'), 'POST', '/v1/automations/aut_1/runs/run_1/cancel', null];
+        yield 'events.send' => [static fn (Client $c) => $c->events->send(['event' => 'user.signed_up', 'email' => 'jane@example.com', 'payload' => ['plan' => 'pro']]), 'POST', '/v1/events/send', ['event' => 'user.signed_up', 'email' => 'jane@example.com', 'payload' => ['plan' => 'pro']]];
+        yield 'events.create' => [static fn (Client $c) => $c->events->create(['name' => 'user.signed_up', 'schema' => ['plan' => 'string']]), 'POST', '/v1/events', ['name' => 'user.signed_up', 'schema' => ['plan' => 'string']]];
+        yield 'events.list' => [static fn (Client $c) => $c->events->list(), 'GET', '/v1/events', null];
+        yield 'events.get by name' => [static fn (Client $c) => $c->events->get('user.signed_up'), 'GET', '/v1/events/user.signed_up', null];
+        yield 'events.update' => [static fn (Client $c) => $c->events->update('evt_1', ['schema' => ['plan' => 'string', 'seats' => 'number']]), 'PATCH', '/v1/events/evt_1', ['schema' => ['plan' => 'string', 'seats' => 'number']]];
+        yield 'events.delete' => [static fn (Client $c) => $c->events->delete('evt_1'), 'DELETE', '/v1/events/evt_1', null];
+
+        $t = '/v1/inboxes/ibx_1/threads/thr_1';
+        yield 'inboxes.create' => [static fn (Client $c) => $c->inboxes->create(['email_address' => 'support@reply.acme.com', 'name' => 'Support', 'from_name' => 'Acme Support']), 'POST', '/v1/inboxes', ['email_address' => 'support@reply.acme.com', 'name' => 'Support', 'from_name' => 'Acme Support']];
+        yield 'inboxes.list' => [static fn (Client $c) => $c->inboxes->list(), 'GET', '/v1/inboxes', null];
+        yield 'inboxes.get by address' => [static fn (Client $c) => $c->inboxes->get('support@reply.acme.com'), 'GET', '/v1/inboxes/support%40reply.acme.com', null];
+        yield 'inboxes.update' => [static fn (Client $c) => $c->inboxes->update('ibx_1', ['from_name' => '']), 'PATCH', '/v1/inboxes/ibx_1', ['from_name' => '']];
+        yield 'inboxes.delete' => [static fn (Client $c) => $c->inboxes->delete('ibx_1'), 'DELETE', '/v1/inboxes/ibx_1', null];
+        yield 'inboxes.send' => [static fn (Client $c) => $c->inboxes->send('ibx_1', ['to' => ['jane@example.com'], 'subject' => 'Hello', 'text' => 'Hi']), 'POST', '/v1/inboxes/ibx_1/emails', ['to' => ['jane@example.com'], 'subject' => 'Hello', 'text' => 'Hi']];
+        yield 'inboxes.listThreads' => [static fn (Client $c) => $c->inboxes->listThreads('ibx_1', ['folders' => 'inbox,archive', 'labels' => 'lbl_1,lbl_2', 'read' => false, 'q' => 'invoice', 'limit' => 20]), 'GET', '/v1/inboxes/ibx_1/threads?folders=inbox%2Carchive&labels=lbl_1%2Clbl_2&read=0&q=invoice&limit=20', null];
+        yield 'inboxes.searchThreads' => [static fn (Client $c) => $c->inboxes->searchThreads('ibx_1', ['query' => 'refund', 'read' => 'true']), 'GET', '/v1/inboxes/ibx_1/threads/search?query=refund&read=true', null];
+        yield 'inboxes.getThread' => [static fn (Client $c) => $c->inboxes->getThread('ibx_1', 'thr_1'), 'GET', $t, null];
+        yield 'inboxes.updateThread' => [static fn (Client $c) => $c->inboxes->updateThread('ibx_1', 'thr_1', ['folder' => 'archive', 'read' => true]), 'PATCH', $t, ['folder' => 'archive', 'read' => true]];
+        yield 'inboxes.deleteThread' => [static fn (Client $c) => $c->inboxes->deleteThread('ibx_1', 'thr_1'), 'DELETE', $t, null];
+        yield 'inboxes.listThreadEmails' => [static fn (Client $c) => $c->inboxes->listThreadEmails('ibx_1', 'thr_1'), 'GET', "$t/emails", null];
+        yield 'inboxes.getThreadEmail' => [static fn (Client $c) => $c->inboxes->getThreadEmail('ibx_1', 'thr_1', 'inb_1'), 'GET', "$t/emails/inb_1", null];
+        yield 'inboxes.reply' => [static fn (Client $c) => $c->inboxes->reply('ibx_1', 'thr_1', 'inb_1', ['text' => 'Thanks', 'reply_all' => true]), 'POST', "$t/emails/inb_1/reply", ['text' => 'Thanks', 'reply_all' => true]];
+        yield 'inboxes.addThreadLabels' => [static fn (Client $c) => $c->inboxes->addThreadLabels('ibx_1', 'thr_1', ['labels' => ['lbl_1']]), 'POST', "$t/labels", ['labels' => ['lbl_1']]];
+        yield 'inboxes.setThreadLabels' => [static fn (Client $c) => $c->inboxes->setThreadLabels('ibx_1', 'thr_1', ['labels' => []]), 'PUT', "$t/labels", ['labels' => []]];
+        yield 'inboxes.removeThreadLabel' => [static fn (Client $c) => $c->inboxes->removeThreadLabel('ibx_1', 'thr_1', 'lbl_1'), 'DELETE', "$t/labels/lbl_1", null];
+        yield 'inboxes.listLabels' => [static fn (Client $c) => $c->inboxes->listLabels('ibx_1'), 'GET', '/v1/inboxes/ibx_1/labels', null];
+        yield 'inboxes.createLabel' => [static fn (Client $c) => $c->inboxes->createLabel('ibx_1', ['name' => 'Billing', 'color' => '#2563EB']), 'POST', '/v1/inboxes/ibx_1/labels', ['name' => 'Billing', 'color' => '#2563EB']];
+        yield 'inboxes.updateLabel' => [static fn (Client $c) => $c->inboxes->updateLabel('ibx_1', 'lbl_1', ['name' => 'Invoices']), 'PATCH', '/v1/inboxes/ibx_1/labels/lbl_1', ['name' => 'Invoices']];
+        yield 'inboxes.deleteLabel' => [static fn (Client $c) => $c->inboxes->deleteLabel('ibx_1', 'lbl_1'), 'DELETE', '/v1/inboxes/ibx_1/labels/lbl_1', null];
+    }
+
+    public function testSendsIdempotencyKeysForEventsAndInboxEmails(): void
+    {
+        $this->client->events->send(['event' => 'order.paid', 'contact_id' => 'con_1', 'payload' => ['order' => '123']], idempotencyKey: 'order-123');
+        $this->client->inboxes->send('ibx_1', ['to' => 'jane@example.com', 'subject' => 'Hi', 'text' => 'Hi'], idempotencyKey: 'ticket-9');
+        $this->client->inboxes->reply('ibx_1', 'thr_1', 'inb_1', ['text' => 'Thanks'], idempotencyKey: 'reply-9');
+
+        $this->assertSame(['order-123', 'ticket-9', 'reply-9'], array_map(static fn (array $call) => $call['headers']['idempotency-key'], $this->transport->calls));
+        $this->assertSame('https://api.postilon.com/v1/events/send', $this->transport->calls[0]['url']);
+        $this->assertSame(['event' => 'order.paid', 'contact_id' => 'con_1', 'payload' => ['order' => '123']], $this->transport->calls[0]['body']);
+        $this->assertSame('https://api.postilon.com/v1/inboxes/ibx_1/threads/thr_1/emails/inb_1/reply', $this->transport->calls[2]['url']);
     }
 
     /** @param array<string, mixed>|null $body */
@@ -160,7 +267,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.0.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.1.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

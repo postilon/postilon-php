@@ -55,13 +55,23 @@ A retry with the same key and body returns the original response. The same key w
 | Resource | Methods |
 | --- | --- |
 | `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params)`, `get($id)`, `list($params)`, `cancel($id)` |
-| `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `update($id, $params)`, `delete($id)` |
+| `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
 | `$postilon->suppressions` | `list($params)`, `create($params)`, `delete($id)` |
 | `$postilon->webhooks` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `test($id)`, `listEventTypes()`, `listDeliveries($params)`, `replayDelivery($id)`, `verifySignature(…)` |
 | `$postilon->inbound` | `list($params)`, `get($id)`, `attachment($id, $index)`, `raw($id)` |
 | `$postilon->streams` | `list()`, `create($params)`, `get($name)`, `update($name, $params)`, `delete($name)` |
+| `$postilon->inboxes` | `create($params)`, `list()`, `get($inbox)`, `update($inbox, $params)`, `delete($inbox)`, `send($inbox, $params, idempotencyKey:)`, `listThreads($inbox, $params)`, `searchThreads($inbox, $params)`, `getThread($inbox, $thread)`, `updateThread($inbox, $thread, $params)`, `deleteThread($inbox, $thread)`, `listThreadEmails($inbox, $thread)`, `getThreadEmail($inbox, $thread, $email)`, `reply($inbox, $thread, $email, $params, idempotencyKey:)`, `addThreadLabels($inbox, $thread, $params)`, `setThreadLabels($inbox, $thread, $params)`, `removeThreadLabel($inbox, $thread, $label)`, `listLabels($inbox)`, `createLabel($inbox, $params)`, `updateLabel($inbox, $label, $params)`, `deleteLabel($inbox, $label)` |
+| `$postilon->contacts` | `create($params)`, `list($params)`, `get($contact)`, `update($contact, $params)`, `delete($contact)`, `listSegments($contact)`, `addToSegment($contact, $segmentId)`, `removeFromSegment($contact, $segmentId)`, `listTopics($contact)`, `updateTopics($contact, $params)`, `import($csv, $params, filename:)`, `listImports()`, `getImport($id)` |
+| `$postilon->contactProperties` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
+| `$postilon->segments` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listContacts($id, $params)` |
+| `$postilon->topics` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
+| `$postilon->broadcasts` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `send($id, $params)`, `cancel($id)`, `duplicate($id)`, `test($id, $params)`, `listRecipients($id, $params)` |
+| `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `activate($id)`, `pause($id)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)` |
+| `$postilon->events` | `send($params, idempotencyKey:)`, `create($params)`, `list()`, `get($event)`, `update($event, $params)`, `delete($event)` |
+| `$postilon->analytics` | `get($params)` |
+| `$postilon->marketing` | `usage()`, `getSettings()`, `updateSettings($params)` |
 
 ### Batch, scheduling and cancelling
 
@@ -134,6 +144,80 @@ $deliveries = $postilon->webhooks->listDeliveries(['webhook_id' => $webhook['id'
 $postilon->webhooks->replayDelivery($deliveries['data'][0]['id']);
 ```
 
+### Tracking domain and analytics
+
+Serve open and click tracking from your own subdomain instead of Postilon's, then add the CNAME in `record` at your DNS host ([Custom tracking domain](https://postilon.com/docs/domains#custom-tracking-domain)):
+
+```php
+$tracking = $postilon->domains->setTracking('dom_…', ['subdomain' => 'links']); // $tracking['record']: the CNAME
+$postilon->domains->verifyTracking('dom_…');
+
+$stats = $postilon->analytics->get(['days' => 7, 'tz' => 'Asia/Jakarta', 'domain' => 'acme.com']);
+// $stats['series'], $stats['totals'], $stats['rates'], $stats['domains'], $stats['bounces']
+```
+
+## Audience and broadcasts
+
+Contacts are named by their ID or their email address. See [Audience](https://postilon.com/docs/audience) and [Broadcasts](https://postilon.com/docs/broadcasts).
+
+```php
+$segment = $postilon->segments->create(['name' => 'Customers']);
+$postilon->contactProperties->create(['key' => 'plan', 'type' => 'string', 'fallback_value' => 'free']);
+
+$postilon->contacts->create([
+    'email' => 'jane@example.com',
+    'first_name' => 'Jane',
+    'properties' => ['plan' => 'pro'],
+    'segments' => [['id' => $segment['id']]],
+]);
+$postilon->contacts->update('jane@example.com', ['properties' => ['plan' => null]]); // null removes a value
+
+// A CSV with a header row, all or nothing; arrays are sent as JSON
+$import = $postilon->contacts->import(file_get_contents('contacts.csv'), [
+    'column_map' => ['email' => 'Email', 'first_name' => 'First name'],
+    'segments' => [['id' => $segment['id']]],
+]);
+
+$broadcast = $postilon->broadcasts->create([
+    'name' => 'December news',
+    'from' => 'Acme <news@acme.com>',
+    'subject' => 'What is new, {{ contact.first_name | "friend" }}',
+    'segment_id' => $segment['id'],
+    'html' => '<p>Hi {{ contact.first_name | "there" }}</p><p><a href="{{ unsubscribe_url }}">Unsubscribe</a></p>',
+]);
+$postilon->broadcasts->test($broadcast['id'], ['to' => ['you@acme.com']]);
+$postilon->broadcasts->send($broadcast['id'], ['scheduled_at' => '2026-12-24T09:00:00+07:00']); // or send($id) for now
+```
+
+## Automations and events
+
+An automation triggered by an event starts a run for the contact each time you send the event. Pass an idempotency key, such as the order ID, so a retried request starts nothing more ([Automations](https://postilon.com/docs/automations)):
+
+```php
+$postilon->events->send(
+    ['event' => 'order.paid', 'email' => 'jane@example.com', 'payload' => ['order_id' => '123']],
+    idempotencyKey: 'order-paid-123',
+);
+
+$runs = $postilon->automations->listRuns('aut_…', ['status' => 'running,failed']);
+```
+
+## Inboxes
+
+An inbox keeps the mail to one address on an inbound domain in threads you can read, label and answer. `$inbox` is the inbox's ID or its address. Sending and replying need a live key and take an idempotency key ([Inboxes](https://postilon.com/docs/inboxes)):
+
+```php
+$postilon->inboxes->create(['email_address' => 'support@reply.acme.com', 'name' => 'Support', 'from_name' => 'Acme Support']);
+
+$threads = $postilon->inboxes->listThreads('support@reply.acme.com', ['folders' => 'inbox', 'read' => false]);
+$thread = $threads['data'][0];
+$emails = $postilon->inboxes->listThreadEmails('support@reply.acme.com', $thread['id']);
+$last = end($emails['data']);
+
+$postilon->inboxes->reply('support@reply.acme.com', $thread['id'], $last['id'], ['text' => 'Thanks, we are on it.'], idempotencyKey: "reply-{$last['id']}");
+$postilon->inboxes->updateThread('support@reply.acme.com', $thread['id'], ['folder' => 'archive']);
+```
+
 ## Errors
 
 When the API answers with an error, the call throws `Postilon\Exception\PostilonException` with the HTTP `status`, the `errorCode` and the message ([list of codes](https://postilon.com/docs/errors)). A network failure or timeout throws the transport's `RuntimeException` (`PostilonException` extends `RuntimeException` too, so catch it first).
@@ -156,7 +240,7 @@ A workspace can make 100 requests per second; use `emails->sendBatch` for many e
 
 ## Pagination
 
-Lists return `['object' => 'list', 'data', 'count', 'total', 'has_more']` and take `limit` (default 100, at most 1000) and `offset`, newest first:
+Lists return `['object' => 'list', 'data', 'count', 'total', 'has_more']` and take `limit` (default 100, at most 1000) and `offset`, newest first. A list method without `$params`, such as `segments->list()` or `inboxes->listLabels($inbox)`, returns everything at once. An inbox's threads take `limit` up to 100, default 50:
 
 ```php
 $offset = 0;
@@ -199,7 +283,7 @@ Turn on inbound for a verified domain (or a subdomain of it), and add the MX rec
 
 ```php
 $domain = $postilon->domains->update('dom_…', ['inbound_domain' => 'reply.acme.com']);
-// $domain['inbound_record']: ['type' => 'MX', 'name' => 'reply.acme.com', 'value' => 'inbound.postilon.com', 'priority' => 10, …]
+// $domain['inbound_record']: ['type' => 'MX', 'name' => 'reply.acme.com', 'value' => 'inbound-smtp.us-east-1.amazonaws.com', 'priority' => 10, …]
 ```
 
 Each message then reaches your webhooks as `email.received`, with its text and HTML (up to 256 KB), attachment list, SPF, DKIM and DMARC results and a `spam` flag. Read received email with `$postilon->inbound->list(['q' => …])`, `get($id)`, `attachment($id, $index)` and `raw($id)`; the last two return the bytes as a string. See [Inbound email](https://postilon.com/docs/inbound).

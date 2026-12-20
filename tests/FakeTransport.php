@@ -23,12 +23,14 @@ final class FakeTransport implements Transport
 
     public function send(string $method, string $url, array $headers, ?string $body): Response
     {
+        // Lower-case names, so tests read them like HTTP headers.
+        $headers = array_change_key_case($headers);
+        $json = $body !== null && ($headers['content-type'] ?? '') === 'application/json';
         $call = [
             'method' => $method,
             'url' => $url,
-            // Lower-case names, so tests read them like HTTP headers.
-            'headers' => array_change_key_case($headers),
-            'body' => $body === null ? null : json_decode($body, true, 512, JSON_THROW_ON_ERROR),
+            'headers' => $headers,
+            'body' => $json ? json_decode($body, true, 512, JSON_THROW_ON_ERROR) : null,
             'raw_body' => $body,
         ];
         $this->calls[] = $call;
