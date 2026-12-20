@@ -20,9 +20,11 @@ final class Emails extends BaseResource
     }
 
     /**
-     * `POST /v1/emails/batch`: up to 100 emails, all or nothing, in one `stream`.
+     * `POST /v1/emails/batch`: up to 100 emails, all or nothing. Either a list of whole emails, each with
+     * its own `from`, `to`, content and `scheduled_at` (as Resend's batch send, without `attachments`), or
+     * shared content with a `batch` of recipients.
      *
-     * @param array<string, mixed> $params
+     * @param list<array<string, mixed>>|array<string, mixed> $params
      * @return array<string, mixed>
      */
     public function sendBatch(array $params): array

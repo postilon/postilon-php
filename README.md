@@ -78,7 +78,17 @@ A retry with the same key and body returns the original response. The same key w
 
 ### Batch, scheduling and canceling
 
-`sendBatch` sends up to 100 emails in one request, all or nothing. They share `from`, `subject`, `html`, `text` and `template_id`; each item has its own `to`, `variables` and optional `scheduled_at`:
+`sendBatch` sends up to 100 emails in one request, all or nothing. As in Resend, give a list of emails, each with every field of `send` except `attachments`:
+
+```php
+$result = $postilon->emails->sendBatch([
+    ['from' => 'Acme <hello@acme.com>', 'to' => 'jane@example.com', 'subject' => 'Your receipt', 'html' => '<p>Thanks.</p>'],
+    ['from' => 'Acme <news@acme.com>', 'to' => 'omar@example.com', 'template_id' => 'tmpl_…', 'variables' => ['name' => 'Omar'], 'scheduled_at' => 'tomorrow at 9am'],
+]);
+// $result['data'] has an 'id' per email, in order
+```
+
+Or give shared `from`, `subject`, `html`, `text` and `template_id`, and a `batch` whose items each have their own `to`, `variables` and optional `scheduled_at`:
 
 ```php
 $postilon->emails->sendBatch([
@@ -91,7 +101,7 @@ $postilon->emails->sendBatch([
 ]);
 ```
 
-With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`, or a phrase such as `'in 1 hour'` or `'tomorrow at 9am'` as in Resend), an email waits as `scheduled`. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
+With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`, or a phrase such as `'in 1 hour'` or `'tomorrow at 9am'` as in Resend), an email waits as `scheduled`, at most 30 days ahead. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future and at most 30 days ahead (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
 
 ### Streams
 
@@ -104,7 +114,7 @@ $postilon->emails->send(['from' => 'billing@acme.com', 'to' => 'jane@example.com
 $postilon->emails->list(['stream' => 'receipts']);
 ```
 
-Without `stream`, an email goes in the API key's stream, or else in `transactional`; a batch takes one top-level `stream` for all its emails. A key bound to a stream can send only in it (`403 stream_restricted`). Emails and webhook events carry their `stream`. Deleting a stream fails with `409 stream_in_use` while an active API key sends in it.
+Without `stream`, an email goes in the API key's stream, or else in `transactional`; a batch with shared content takes one top-level `stream` for all its emails. A key bound to a stream can send only in it (`403 stream_restricted`). Emails and webhook events carry their `stream`. Deleting a stream fails with `409 stream_in_use` while an active API key sends in it.
 
 ### Attachments and files
 
