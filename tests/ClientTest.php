@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.4.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.5.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -224,9 +224,18 @@ final class ClientTest extends TestCase
             ['key' => 'mark', 'type' => 'contact_update', 'config' => ['first_name' => 'Ann', 'properties' => ['plan' => 'pro', 'trial_ends' => null]]],
         ]];
         yield 'automations.update with contact steps' => [static fn (Client $c) => $c->automations->update('aut_1', $contactSteps), 'PATCH', '/v1/automations/aut_1', $contactSteps];
+        $moreSteps = ['steps' => [
+            ['key' => 'once', 'type' => 'skip_repeats', 'config' => ['skip' => 'for', 'duration' => '7 days']],
+            ['key' => 'wait', 'type' => 'wait_for_event', 'config' => ['event_name' => 'order.paid', 'timeout' => '1 day', 'filter_rule' => ['type' => 'rule', 'field' => 'event.order_id', 'operator' => 'eq', 'value' => ['var' => 'event.order_id']]]],
+            ['key' => 'save', 'type' => 'contact_update', 'config' => ['first_name' => ['var' => 'event.first_name'], 'properties' => ['plan' => ['var' => 'event.plan']]]],
+            ['key' => 'stop', 'type' => 'topic_update', 'config' => ['topic_id' => 'top_1', 'subscription' => 'opt_out']],
+            ['key' => 'remove', 'type' => 'contact_delete', 'config' => []],
+        ]];
+        yield 'automations.update with wait, topic, skip and delete steps' => [static fn (Client $c) => $c->automations->update('aut_1', $moreSteps), 'PATCH', '/v1/automations/aut_1', $moreSteps];
         yield 'automations.listRuns' => [static fn (Client $c) => $c->automations->listRuns('aut_1', ['status' => 'running,failed']), 'GET', '/v1/automations/aut_1/runs?status=running%2Cfailed', null];
         yield 'automations.getRun' => [static fn (Client $c) => $c->automations->getRun('aut_1', 'run_1'), 'GET', '/v1/automations/aut_1/runs/run_1', null];
         yield 'automations.cancelRun' => [static fn (Client $c) => $c->automations->cancelRun('aut_1', 'run_1'), 'POST', '/v1/automations/aut_1/runs/run_1/cancel', null];
+        yield 'automations.retryRun' => [static fn (Client $c) => $c->automations->retryRun('aut_1', 'run_1'), 'POST', '/v1/automations/aut_1/runs/run_1/retry', null];
         yield 'events.send' => [static fn (Client $c) => $c->events->send(['event' => 'user.signed_up', 'email' => 'jane@example.com', 'payload' => ['plan' => 'pro']]), 'POST', '/v1/events/send', ['event' => 'user.signed_up', 'email' => 'jane@example.com', 'payload' => ['plan' => 'pro']]];
         yield 'events.create' => [static fn (Client $c) => $c->events->create(['name' => 'user.signed_up', 'schema' => ['plan' => 'string']]), 'POST', '/v1/events', ['name' => 'user.signed_up', 'schema' => ['plan' => 'string']]];
         yield 'events.list' => [static fn (Client $c) => $c->events->list(), 'GET', '/v1/events', null];
@@ -302,7 +311,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.4.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.5.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

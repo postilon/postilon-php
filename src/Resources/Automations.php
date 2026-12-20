@@ -122,4 +122,17 @@ final class Automations extends BaseResource
     {
         return $this->json('POST', '/v1/automations/' . self::id($automationId) . '/runs/' . self::id($runId) . '/cancel');
     }
+
+    /**
+     * Retries a run without sending the event again; the automation must be active. A `failed` run is
+     * retried once, within 30 days, if it sent no email, as a new run from the trigger (`retry_of`); a
+     * `quota_exceeded` run goes on at once (402 `card_required`, or 429 `marketing_limit_reached` while
+     * what held it is there). Returns the run that goes on. It can send real email.
+     *
+     * @return array<string, mixed>
+     */
+    public function retryRun(string $automationId, string $runId): array
+    {
+        return $this->json('POST', '/v1/automations/' . self::id($automationId) . '/runs/' . self::id($runId) . '/retry');
+    }
 }

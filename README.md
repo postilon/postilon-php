@@ -68,7 +68,7 @@ A retry with the same key and body returns the original response. The same key w
 | `$postilon->segments` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listContacts($id, $params)` |
 | `$postilon->topics` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
 | `$postilon->broadcasts` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `send($id, $params)`, `cancel($id)`, `duplicate($id)`, `test($id, $params)`, `listRecipients($id, $params)` |
-| `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `activate($id)`, `pause($id)`, `testStep($id, $stepKey, $params)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)` |
+| `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `activate($id)`, `pause($id)`, `testStep($id, $stepKey, $params)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)`, `retryRun($id, $runId)` |
 | `$postilon->events` | `send($params, idempotencyKey:)`, `create($params)`, `list()`, `get($event)`, `update($event, $params)`, `delete($event)` |
 | `$postilon->analytics` | `get($params)` |
 | `$postilon->marketing` | `usage()`, `getSettings()`, `updateSettings($params)` |
@@ -239,6 +239,29 @@ Two steps [change the contact](https://postilon.com/docs/automations#add-to-segm
 ```
 
 In a run, such a step has the `segment_id` it added the contact to, or the `changes` it made, such as `['properties' => ['plan' => 'pro']]`. One that changes nothing completes with the `reason` `already_in_segment` or `no_change`; one whose segment or property was deleted fails the run (`segment_not_found`, `property_not_found`, `property_type_mismatch`).
+
+Any `contact_update` value can be a [variable](https://postilon.com/docs/automations#add-to-segment-and-update-contact) read when the step runs, such as `['var' => 'event.plan']` or `['var' => 'contact.first_name']`. Three more steps send no email: [`topic_update`](https://postilon.com/docs/automations#update-topic-subscription) opts the contact in to or out of a topic, [`skip_repeats`](https://postilon.com/docs/automations#skip-repeats) ends the run (`skipped`, `skip_repeats`) when the contact already went through it, and [`contact_delete`](https://postilon.com/docs/automations#delete-contact) deletes the contact and ends the run. A [`wait_for_event`](https://postilon.com/docs/automations#wait-for-an-event) step waits until the contact receives the event, or until `timeout`; the run keeps the payload in `wait_events`, which a condition after it reads:
+
+```php
+'steps' => [
+    ['key' => 'once', 'type' => 'skip_repeats', 'config' => ['skip' => 'for', 'duration' => '7 days']],
+    ['key' => 'save_plan', 'type' => 'contact_update', 'config' => ['properties' => ['plan' => ['var' => 'event.plan']]]],
+    ['key' => 'stop_tips', 'type' => 'topic_update', 'config' => ['topic_id' => 'top_…', 'subscription' => 'opt_out']],
+    ['key' => 'wait_payment', 'type' => 'wait_for_event', 'config' => ['event_name' => 'payment.succeeded', 'timeout' => '3 days']],
+    [
+        'key' => 'paid',
+        'type' => 'condition',
+        'config' => ['type' => 'rule', 'field' => 'wait_events.payment.succeeded', 'operator' => 'exists'],
+        'branches' => ['condition_met' => [/* … */], 'condition_not_met' => [/* … */]],
+    ],
+],
+```
+
+A `contact_delete` step takes `'config' => []`. While a `wait_for_event` step waits, the run's step has the `status` `waiting`, the `event_name` and the time it waits `until`; afterwards the `reason` `received` or `timed_out`. A `topic_update` step has the `topic_id` and `subscription` it set. `retryRun` retries a `failed` run as a new run (once, within 30 days, if it sent no email) or a `quota_exceeded` run at once, and returns the run that goes on; the new run has `retry_of`, the failed one `retried_run_id`. It can send real email:
+
+```php
+$run = $postilon->automations->retryRun('aut_…', 'run_…');
+```
 
 ## Inboxes
 
