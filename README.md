@@ -166,7 +166,7 @@ $deliveries = $postilon->webhooks->listDeliveries(['webhook_id' => $webhook['id'
 $postilon->webhooks->replayDelivery($deliveries['data'][0]['id']);
 ```
 
-Editing a template changes its draft; emails are sent with the version last published. `status` is `draft` until the first `publish`, then `published`, and `has_unpublished_versions` says whether the draft differs from what is sent. A declared variable without a `fallback_value` must be sent (`422 missing_template_variable`), and a `number` variable takes a number (`422 invalid_template_variable`); sending with a template never published fails with `422 template_not_published`. `duplicate` copies the draft into a new draft template named "… (copy)".
+Editing a template changes its draft; emails are sent with the version last published. `status` is `draft` until the first `publish`, then `published`, and `has_unpublished_versions` says whether the draft differs from what is sent. A declared variable without a `fallback_value` must be sent (`422 missing_template_variable`), and a `number` variable takes a number (`422 invalid_template_variable`); sending with a template never published fails with `422 template_not_published`. `duplicate` copies the draft into a new draft template named "… (copy)". A template's optional `alias` (such as `'reset-password'`; `null` in `update` removes it) works wherever its ID does, and `domains->create` takes Resend's `custom_return_path`, the return path's subdomain (`bounces` by default).
 
 ### Tracking domain and analytics
 
