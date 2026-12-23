@@ -84,6 +84,16 @@ final class Broadcasts extends BaseResource
     }
 
     /**
+     * Ends an A/B test early: the version, a or b, goes to the rest of the segment now.
+     *
+     * @return array<string, mixed>
+     */
+    public function chooseWinner(string $broadcastId, string $winner): array
+    {
+        return $this->json('POST', '/v1/broadcasts/' . self::id($broadcastId) . '/winner', body: ['winner' => $winner]);
+    }
+
+    /**
      * Copies the broadcast into a new draft.
      *
      * @return array<string, mixed>

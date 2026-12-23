@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.10.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.11.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -248,6 +248,7 @@ final class ClientTest extends TestCase
         yield 'broadcasts.send now' => [static fn (Client $c) => $c->broadcasts->send('bc_1'), 'POST', '/v1/broadcasts/bc_1/send', null];
         yield 'broadcasts.send scheduled' => [static fn (Client $c) => $c->broadcasts->send('bc_1', ['scheduled_at' => '2026-12-24T09:00:00+07:00']), 'POST', '/v1/broadcasts/bc_1/send', ['scheduled_at' => '2026-12-24T09:00:00+07:00']];
         yield 'broadcasts.cancel' => [static fn (Client $c) => $c->broadcasts->cancel('bc_1'), 'POST', '/v1/broadcasts/bc_1/cancel', null];
+        yield 'broadcasts.chooseWinner' => [static fn (Client $c) => $c->broadcasts->chooseWinner('bc_1', 'b'), 'POST', '/v1/broadcasts/bc_1/winner', ['winner' => 'b']];
         yield 'broadcasts.duplicate' => [static fn (Client $c) => $c->broadcasts->duplicate('bc_1'), 'POST', '/v1/broadcasts/bc_1/duplicate', null];
         yield 'broadcasts.test' => [static fn (Client $c) => $c->broadcasts->test('bc_1', ['to' => ['you@acme.com']]), 'POST', '/v1/broadcasts/bc_1/test', ['to' => ['you@acme.com']]];
         yield 'broadcasts.listRecipients' => [static fn (Client $c) => $c->broadcasts->listRecipients('bc_1', ['status' => 'bounced']), 'GET', '/v1/broadcasts/bc_1/recipients?status=bounced', null];
@@ -373,7 +374,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.10.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.11.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);
