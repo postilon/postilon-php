@@ -61,6 +61,16 @@ final class Automations extends BaseResource
     }
 
     /**
+     * Copies the automation, without its runs, into a new draft named "<name> (copy)".
+     *
+     * @return array<string, mixed>
+     */
+    public function duplicate(string $automationId): array
+    {
+        return $this->json('POST', '/v1/automations/' . self::id($automationId) . '/duplicate');
+    }
+
+    /**
      * Checks the automation and turns it on.
      *
      * @return array<string, mixed>

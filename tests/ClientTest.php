@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.11.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.12.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -259,6 +259,7 @@ final class ClientTest extends TestCase
         yield 'automations.get' => [static fn (Client $c) => $c->automations->get('aut_1'), 'GET', '/v1/automations/aut_1', null];
         yield 'automations.update' => [static fn (Client $c) => $c->automations->update('aut_1', ['name' => 'Onboarding']), 'PATCH', '/v1/automations/aut_1', ['name' => 'Onboarding']];
         yield 'automations.delete' => [static fn (Client $c) => $c->automations->delete('aut_1'), 'DELETE', '/v1/automations/aut_1', null];
+        yield 'automations.duplicate' => [static fn (Client $c) => $c->automations->duplicate('aut_1'), 'POST', '/v1/automations/aut_1/duplicate', null];
         yield 'automations.activate' => [static fn (Client $c) => $c->automations->activate('aut_1'), 'POST', '/v1/automations/aut_1/activate', null];
         yield 'automations.pause' => [static fn (Client $c) => $c->automations->pause('aut_1'), 'POST', '/v1/automations/aut_1/pause', null];
         yield 'automations.testStep' => [static fn (Client $c) => $c->automations->testStep('aut_1', 'upgrade', ['to' => ['you@acme.com'], 'payload' => ['plan' => 'free']]), 'POST', '/v1/automations/aut_1/steps/upgrade/test', ['to' => ['you@acme.com'], 'payload' => ['plan' => 'free']]];
@@ -315,6 +316,9 @@ final class ClientTest extends TestCase
         yield 'inboxes.getDraft' => [static fn (Client $c) => $c->inboxes->getDraft('ibx_1', 'drf_1'), 'GET', '/v1/inboxes/ibx_1/drafts/drf_1', null];
         yield 'inboxes.updateDraft' => [static fn (Client $c) => $c->inboxes->updateDraft('ibx_1', 'drf_1', ['subject' => 'Refund']), 'PATCH', '/v1/inboxes/ibx_1/drafts/drf_1', ['subject' => 'Refund']];
         yield 'inboxes.deleteDraft' => [static fn (Client $c) => $c->inboxes->deleteDraft('ibx_1', 'drf_1'), 'DELETE', '/v1/inboxes/ibx_1/drafts/drf_1', null];
+        yield 'inboxes.sendDraft unless changed' => [static fn (Client $c) => $c->inboxes->sendDraft('ibx_1', 'drf_1', '2026-12-23T08:00:00Z'), 'POST', '/v1/inboxes/ibx_1/drafts/drf_1/send', ['expected_updated_at' => '2026-12-23T08:00:00Z']];
+        yield 'inboxes.addDraftAttachment' => [static fn (Client $c) => $c->inboxes->addDraftAttachment('ibx_1', 'drf_1', ['filename' => 'a.txt', 'content' => 'aGk=']), 'POST', '/v1/inboxes/ibx_1/drafts/drf_1/attachments', ['filename' => 'a.txt', 'content' => 'aGk=']];
+        yield 'inboxes.deleteDraftAttachment' => [static fn (Client $c) => $c->inboxes->deleteDraftAttachment('ibx_1', 'drf_1', 'att_1'), 'DELETE', '/v1/inboxes/ibx_1/drafts/drf_1/attachments/att_1', null];
         yield 'inboxes.sendDraft' => [static fn (Client $c) => $c->inboxes->sendDraft('ibx_1', 'drf_1'), 'POST', '/v1/inboxes/ibx_1/drafts/drf_1/send', null];
         yield 'inboxes.addThreadLabels' => [static fn (Client $c) => $c->inboxes->addThreadLabels('ibx_1', 'thr_1', ['labels' => ['lbl_1']]), 'POST', "$t/labels", ['labels' => ['lbl_1']]];
         yield 'inboxes.setThreadLabels' => [static fn (Client $c) => $c->inboxes->setThreadLabels('ibx_1', 'thr_1', ['labels' => []]), 'PUT', "$t/labels", ['labels' => []]];
@@ -374,7 +378,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.11.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.12.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

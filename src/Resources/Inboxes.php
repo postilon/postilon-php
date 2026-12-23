@@ -219,13 +219,36 @@ final class Inboxes extends BaseResource
 
     /**
      * Sends the draft, which is then gone. Needs a live key. A draft is sent once: sending it again
-     * returns the same email.
+     * returns the same email. With `$expectedUpdatedAt`, its `updated_at` as you last read it, a draft that
+     * was changed after that is not sent (`409 draft_changed`).
      *
      * @return array<string, mixed>
      */
-    public function sendDraft(string $inboxId, string $draftId): array
+    public function sendDraft(string $inboxId, string $draftId, ?string $expectedUpdatedAt = null): array
     {
-        return $this->json('POST', self::draft($inboxId, $draftId) . '/send');
+        return $this->json('POST', self::draft($inboxId, $draftId) . '/send', body: $expectedUpdatedAt === null ? null : ['expected_updated_at' => $expectedUpdatedAt]);
+    }
+
+    /**
+     * Attaches a file, up to 20 to a draft, and returns the draft: `['filename' => 'a.pdf', 'content' =>
+     * base64_encode($bytes)]`, with a `content_type` or, for an inline image, a `content_id`.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function addDraftAttachment(string $inboxId, string $draftId, array $params): array
+    {
+        return $this->json('POST', self::draft($inboxId, $draftId) . '/attachments', body: $params);
+    }
+
+    /**
+     * Removes a file from the draft and returns the draft.
+     *
+     * @return array<string, mixed>
+     */
+    public function deleteDraftAttachment(string $inboxId, string $draftId, string $attachmentId): array
+    {
+        return $this->json('DELETE', self::draft($inboxId, $draftId) . '/attachments/' . self::id($attachmentId));
     }
 
     /**
