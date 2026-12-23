@@ -39,4 +39,18 @@ final class Inbound extends BaseResource
     {
         return ($this->request)('GET', '/v1/inbound/' . self::id($inboundId) . '/raw', raw: true);
     }
+
+    /**
+     * `POST /v1/inbound/{id}/forward`: sends the email on, with its attachments, to `to` (an address
+     * or a list); answers go to its sender. `from` is an address on a verified domain; by default
+     * the address that received the email, under its sender's name. Needs a live key.
+     * `$idempotencyKey` is sent as the `Idempotency-Key` header.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function forward(string $inboundId, array $params, ?string $idempotencyKey = null): array
+    {
+        return $this->json('POST', '/v1/inbound/' . self::id($inboundId) . '/forward', body: $params, idempotencyKey: $idempotencyKey);
+    }
 }

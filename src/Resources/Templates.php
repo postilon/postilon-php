@@ -62,6 +62,34 @@ final class Templates extends BaseResource
         return $this->json('POST', '/v1/templates/' . self::id($templateId) . '/duplicate');
     }
 
+    /**
+     * The versions the template was published in, newest first, without their content; the newest 50
+     * are kept.
+     *
+     * @param array<string, int|null> $params `limit` and `offset`.
+     * @return array<string, mixed>
+     */
+    public function listVersions(string $templateId, array $params = []): array
+    {
+        return $this->json('GET', '/v1/templates/' . self::id($templateId) . '/versions', $params);
+    }
+
+    /** @return array<string, mixed> */
+    public function getVersion(string $templateId, int $version): array
+    {
+        return $this->json('GET', '/v1/templates/' . self::id($templateId) . '/versions/' . $version);
+    }
+
+    /**
+     * Copies a version into the draft, replacing it; emails use it once the draft is published.
+     *
+     * @return array<string, mixed>
+     */
+    public function restoreVersion(string $templateId, int $version): array
+    {
+        return $this->json('POST', '/v1/templates/' . self::id($templateId) . '/versions/' . $version . '/restore');
+    }
+
     /** @return array<string, mixed> */
     public function delete(string $templateId): array
     {

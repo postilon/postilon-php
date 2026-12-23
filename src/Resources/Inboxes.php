@@ -73,7 +73,8 @@ final class Inboxes extends BaseResource
 
     /**
      * Threads, most recently active first. Takes `folders` (comma-separated, default `inbox`),
-     * `labels` (comma-separated label IDs), `read` (`true` or `false`), `q`, `limit` and `offset`.
+     * `labels` (comma-separated label IDs), `read` (`true` or `false`), `assignee` (a member's email
+     * address, or `none`), `q`, `limit` and `offset`.
      *
      * @param array<string, string|int|bool|null> $params
      * @return array<string, mixed>
@@ -102,8 +103,8 @@ final class Inboxes extends BaseResource
     }
 
     /**
-     * Marks it read or unread with `read`, or moves it with `folder` (`inbox`, `archive`, `spam` or
-     * `trash`).
+     * Marks it read or unread with `read`, moves it with `folder` (`inbox`, `archive`, `spam` or
+     * `trash`), or assigns it with `assignee_email` (an active member's; `null` for nobody).
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>
@@ -150,6 +151,81 @@ final class Inboxes extends BaseResource
     public function reply(string $inboxId, string $threadId, string $emailId, array $params, ?string $idempotencyKey = null): array
     {
         return $this->json('POST', self::thread($inboxId, $threadId) . '/emails/' . self::id($emailId) . '/reply', body: $params, idempotencyKey: $idempotencyKey);
+    }
+
+    /**
+     * Sends a message of the thread on, with its attachments: `to`, and optionally `cc`, `bcc`,
+     * `subject`, a note in `html` or `text`, and more `attachments`. Needs a live key.
+     * `$idempotencyKey` is sent as the `Idempotency-Key` header.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function forward(string $inboxId, string $threadId, string $emailId, array $params, ?string $idempotencyKey = null): array
+    {
+        return $this->json('POST', self::thread($inboxId, $threadId) . '/emails/' . self::id($emailId) . '/forward', body: $params, idempotencyKey: $idempotencyKey);
+    }
+
+    /**
+     * Saves an email to send later: `to`, `cc`, `bcc`, `subject`, `html` or `text`. With `thread_id`
+     * and `reply_to_email_id` it answers that message, `reply_all` too; a message has one draft at a
+     * time, so asking for a second returns the first.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function createDraft(string $inboxId, array $params): array
+    {
+        return $this->json('POST', '/v1/inboxes/' . self::id($inboxId) . '/drafts', body: $params);
+    }
+
+    /**
+     * Drafts, last changed first. Takes `thread_id`, `limit` and `offset`.
+     *
+     * @param array<string, string|int|bool|null> $params
+     * @return array<string, mixed>
+     */
+    public function listDrafts(string $inboxId, array $params = []): array
+    {
+        return $this->json('GET', '/v1/inboxes/' . self::id($inboxId) . '/drafts', $params);
+    }
+
+    /** @return array<string, mixed> */
+    public function getDraft(string $inboxId, string $draftId): array
+    {
+        return $this->json('GET', self::draft($inboxId, $draftId));
+    }
+
+    /**
+     * Changes the fields given; `html` or `text` replaces both.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function updateDraft(string $inboxId, string $draftId, array $params): array
+    {
+        return $this->json('PATCH', self::draft($inboxId, $draftId), body: $params);
+    }
+
+    /**
+     * Discards the draft.
+     *
+     * @return array<string, mixed>
+     */
+    public function deleteDraft(string $inboxId, string $draftId): array
+    {
+        return $this->json('DELETE', self::draft($inboxId, $draftId));
+    }
+
+    /**
+     * Sends the draft, which is then gone. Needs a live key. A draft is sent once: sending it again
+     * returns the same email.
+     *
+     * @return array<string, mixed>
+     */
+    public function sendDraft(string $inboxId, string $draftId): array
+    {
+        return $this->json('POST', self::draft($inboxId, $draftId) . '/send');
     }
 
     /**
@@ -218,6 +294,11 @@ final class Inboxes extends BaseResource
     public function deleteLabel(string $inboxId, string $labelId): array
     {
         return $this->json('DELETE', '/v1/inboxes/' . self::id($inboxId) . '/labels/' . self::id($labelId));
+    }
+
+    private static function draft(string $inboxId, string $draftId): string
+    {
+        return '/v1/inboxes/' . self::id($inboxId) . '/drafts/' . self::id($draftId);
     }
 
     private static function thread(string $inboxId, string $threadId): string

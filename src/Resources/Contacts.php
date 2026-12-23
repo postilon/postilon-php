@@ -33,6 +33,12 @@ final class Contacts extends BaseResource
         return $this->json('GET', '/v1/contacts', $params);
     }
 
+    /** `GET /v1/contacts/export.csv`: every contact as CSV text, oldest first, with one column per property. */
+    public function exportCsv(): string
+    {
+        return ($this->request)('GET', '/v1/contacts/export.csv', raw: true);
+    }
+
     /** @return array<string, mixed> */
     public function get(string $contact): array
     {
@@ -86,6 +92,17 @@ final class Contacts extends BaseResource
     public function listTopics(string $contact): array
     {
         return $this->json('GET', '/v1/contacts/' . self::id($contact) . '/topics');
+    }
+
+    /**
+     * The changes of the contact's subscriptions, newest first: when and how it opted in or out.
+     *
+     * @param array<string, mixed> $params `limit`, `offset`
+     * @return array<string, mixed>
+     */
+    public function listConsents(string $contact, array $params = []): array
+    {
+        return $this->json('GET', '/v1/contacts/' . self::id($contact) . '/consents', $params);
     }
 
     /**

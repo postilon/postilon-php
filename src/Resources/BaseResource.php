@@ -9,7 +9,7 @@ abstract class BaseResource
 {
     /**
      * @param \Closure $request The client's request function:
-     *     (string $method, string $path, array $query = [], array|string|null $body = null, ?string $idempotencyKey = null, bool $raw = false, ?string $contentType = null) => mixed
+     *     (string $method, string $path, array $query = [], array|string|null $body = null, ?string $idempotencyKey = null, bool $raw = false, ?string $contentType = null, ?string $batchValidation = null) => mixed
      */
     public function __construct(protected readonly \Closure $request)
     {

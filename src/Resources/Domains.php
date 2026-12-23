@@ -41,6 +41,23 @@ final class Domains extends BaseResource
     }
 
     /**
+     * `links` at which the owner of the domain approves adding its missing DNS records, when its DNS is
+     * at Cloudflare; `supported` is false otherwise.
+     *
+     * @return array<string, mixed>
+     */
+    public function getConnectLink(string $domainId): array
+    {
+        return $this->json('GET', '/v1/domains/' . self::id($domainId) . '/connect-link');
+    }
+
+    /** The records DNS does not have yet as a zone file (BIND's format), to import at a DNS provider. */
+    public function getZoneFile(string $domainId): string
+    {
+        return ($this->request)('GET', '/v1/domains/' . self::id($domainId) . '/zone-file', raw: true);
+    }
+
+    /**
      * Turns open or click tracking on or off, or inbound email (`inbound_domain`, `''` for off).
      *
      * @param array<string, mixed> $params

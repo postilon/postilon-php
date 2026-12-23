@@ -20,16 +20,19 @@ final class Emails extends BaseResource
     }
 
     /**
-     * `POST /v1/emails/batch`: up to 100 emails, all or nothing. Either a list of whole emails, each with
-     * its own `from`, `to`, content and `scheduled_at` (as Resend's batch send, without `attachments`), or
-     * shared content with a `batch` of recipients.
+     * `POST /v1/emails/batch`: up to 100 emails. Either a list of whole emails, each with its own `from`,
+     * `to`, content and `scheduled_at` (as Resend's batch send, without `attachments`), or shared content
+     * with a `batch` of recipients. One email that cannot be sent refuses the whole batch; with
+     * `$batchValidation` `permissive` it is left out and listed in the response's `errors` instead.
+     * `$idempotencyKey` is sent as the `Idempotency-Key` header and covers the whole batch.
      *
      * @param list<array<string, mixed>>|array<string, mixed> $params
+     * @param 'strict'|'permissive'|null $batchValidation
      * @return array<string, mixed>
      */
-    public function sendBatch(array $params): array
+    public function sendBatch(array $params, ?string $idempotencyKey = null, ?string $batchValidation = null): array
     {
-        return $this->json('POST', '/v1/emails/batch', body: $params);
+        return ($this->request)('POST', '/v1/emails/batch', [], $params, $idempotencyKey, false, null, $batchValidation);
     }
 
     /**
@@ -45,7 +48,7 @@ final class Emails extends BaseResource
     /**
      * `GET /v1/emails`, newest first. Takes `limit`, `offset`, `status`, `q` (searches the subject,
      * ID, sender and recipients), `source` (`api` or `smtp`), `stream`, `api_key_id` (emails sent
-     * with this API key) and `days`.
+     * with this API key), `days`, `tag` (`name:value`, or a name) and `template_id`.
      *
      * @param array<string, string|int|null> $params
      * @return array<string, mixed>
@@ -79,9 +82,26 @@ final class Emails extends BaseResource
         return $this->json('POST', '/v1/emails/' . self::id($emailId) . '/cancel');
     }
 
-    /** `GET /v1/emails/export.csv`: every email of the workspace as CSV text, newest first. */
-    public function exportCsv(): string
+    /**
+     * `POST /v1/emails/check`: looks for problems in an email without sending it, and opens its links.
+     * Takes `from`, `subject`, `html` and `text`. At most 20 a minute.
+     *
+     * @param array<string, string> $params
+     * @return array<string, mixed>
+     */
+    public function check(array $params): array
     {
-        return ($this->request)('GET', '/v1/emails/export.csv', raw: true);
+        return $this->json('POST', '/v1/emails/check', body: $params);
+    }
+
+    /**
+     * `GET /v1/emails/export.csv`: the workspace's emails as CSV text, newest first; all of them, or
+     * those the filters of `list` match (without `limit` and `offset`).
+     *
+     * @param array<string, string|int|null> $params
+     */
+    public function exportCsv(array $params = []): string
+    {
+        return ($this->request)('GET', '/v1/emails/export.csv', $params, raw: true);
     }
 }

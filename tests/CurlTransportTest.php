@@ -66,7 +66,7 @@ final class CurlTransportTest extends TestCase
         $this->assertSame('application/json', $echo['headers']['content-type']);
         $this->assertSame('application/json', $echo['headers']['accept']);
         $this->assertSame('order-123', $echo['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.7.0', $echo['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.8.0', $echo['headers']['user-agent']);
         $this->assertSame($params, json_decode($echo['body'], true));
     }
 

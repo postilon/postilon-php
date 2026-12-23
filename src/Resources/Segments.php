@@ -8,7 +8,8 @@ namespace Postilon\Resources;
 final class Segments extends BaseResource
 {
     /**
-     * `['name' => …]`.
+     * `['name' => …]`, and `conditions` for a dynamic segment, which holds the contacts that meet them:
+     * `['type' => 'rule', 'field' => 'contact.properties.plan', 'operator' => 'eq', 'value' => 'pro']`.
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>
@@ -35,7 +36,18 @@ final class Segments extends BaseResource
     }
 
     /**
-     * Renames the segment.
+     * How many contacts meet `$conditions` now (`contact_count`), without creating a segment.
+     *
+     * @param array<string, mixed> $conditions
+     * @return array<string, mixed>
+     */
+    public function preview(array $conditions): array
+    {
+        return $this->json('POST', '/v1/segments/preview', body: ['conditions' => $conditions]);
+    }
+
+    /**
+     * Renames the segment, or replaces a dynamic segment's `conditions`.
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>

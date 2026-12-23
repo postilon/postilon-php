@@ -54,31 +54,33 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `exportCsv()` |
-| `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
-| `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `delete($id)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `exportCsv($params)` |
+| `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
+| `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `listVersions($id)`, `getVersion($id, $version)`, `restoreVersion($id, $version)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
 | `$postilon->suppressions` | `list($params)`, `create($params)`, `delete($id)` |
 | `$postilon->webhooks` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `test($id)`, `listEventTypes()`, `listDeliveries($params)`, `replayDelivery($id)`, `verifySignature(…)` |
-| `$postilon->inbound` | `list($params)`, `get($id)`, `attachment($id, $index)`, `raw($id)` |
+| `$postilon->inbound` | `list($params)`, `get($id)`, `attachment($id, $index)`, `raw($id)`, `forward($id, $params)` |
+| `$postilon->forwardingRules` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` ([forwarding](https://postilon.com/docs/inbound#forwarding)) |
 | `$postilon->streams` | `list()`, `create($params)`, `get($name)`, `update($name, $params)`, `delete($name)` |
-| `$postilon->inboxes` | `create($params)`, `list()`, `get($inbox)`, `update($inbox, $params)`, `delete($inbox)`, `send($inbox, $params, idempotencyKey:)`, `listThreads($inbox, $params)`, `searchThreads($inbox, $params)`, `getThread($inbox, $thread)`, `updateThread($inbox, $thread, $params)`, `deleteThread($inbox, $thread)`, `listThreadEmails($inbox, $thread)`, `getThreadEmail($inbox, $thread, $email)`, `reply($inbox, $thread, $email, $params, idempotencyKey:)`, `addThreadLabels($inbox, $thread, $params)`, `setThreadLabels($inbox, $thread, $params)`, `removeThreadLabel($inbox, $thread, $label)`, `listLabels($inbox)`, `createLabel($inbox, $params)`, `updateLabel($inbox, $label, $params)`, `deleteLabel($inbox, $label)` |
-| `$postilon->contacts` | `create($params)`, `list($params)`, `get($contact)`, `update($contact, $params)`, `delete($contact)`, `listSegments($contact)`, `addToSegment($contact, $segmentId)`, `removeFromSegment($contact, $segmentId)`, `listTopics($contact)`, `updateTopics($contact, $params)`, `import($csv, $params, filename:)`, `listImports()`, `getImport($id)` |
+| `$postilon->inboxes` | `create($params)`, `list()`, `get($inbox)`, `update($inbox, $params)`, `delete($inbox)`, `send($inbox, $params, idempotencyKey:)`, `listThreads($inbox, $params)`, `searchThreads($inbox, $params)`, `getThread($inbox, $thread)`, `updateThread($inbox, $thread, $params)`, `deleteThread($inbox, $thread)`, `listThreadEmails($inbox, $thread)`, `getThreadEmail($inbox, $thread, $email)`, `reply($inbox, $thread, $email, $params, idempotencyKey:)`, `forward($inbox, $thread, $email, $params, idempotencyKey:)`, `createDraft($inbox, $params)`, `listDrafts($inbox, $params)`, `getDraft($inbox, $draft)`, `updateDraft($inbox, $draft, $params)`, `deleteDraft($inbox, $draft)`, `sendDraft($inbox, $draft)`, `addThreadLabels($inbox, $thread, $params)`, `setThreadLabels($inbox, $thread, $params)`, `removeThreadLabel($inbox, $thread, $label)`, `listLabels($inbox)`, `createLabel($inbox, $params)`, `updateLabel($inbox, $label, $params)`, `deleteLabel($inbox, $label)` |
+| `$postilon->contacts` | `create($params)`, `list($params)`, `get($contact)`, `update($contact, $params)`, `delete($contact)`, `listSegments($contact)`, `addToSegment($contact, $segmentId)`, `removeFromSegment($contact, $segmentId)`, `listTopics($contact)`, `listConsents($contact, $params)`, `updateTopics($contact, $params)`, `import($csv, $params, filename:)`, `listImports()`, `getImport($id)` |
 | `$postilon->contactProperties` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
-| `$postilon->segments` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listContacts($id, $params)` |
+| `$postilon->segments` | `create($params)`, `preview($conditions)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listContacts($id, $params)` |
 | `$postilon->topics` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
+| `$postilon->forms` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listSubmissions($id, $params)` ([signup forms](https://postilon.com/docs/forms)) |
 | `$postilon->broadcasts` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `send($id, $params)`, `cancel($id)`, `duplicate($id)`, `test($id, $params)`, `listRecipients($id, $params)` |
 | `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `activate($id)`, `pause($id)`, `testStep($id, $stepKey, $params)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)`, `retryRun($id, $runId)` |
 | `$postilon->events` | `send($params, idempotencyKey:)`, `create($params)`, `list()`, `get($event)`, `update($event, $params)`, `delete($event)` |
 | `$postilon->analytics` | `get($params)` |
 | `$postilon->marketing` | `usage()`, `getSettings()`, `updateSettings($params)` |
-| `$postilon->apiKeys` | `create($params)`, `list($params)`, `revoke($id)`, `delete($id)` |
+| `$postilon->apiKeys` | `create($params)`, `list($params)`, `pause($id)`, `resume($id)`, `revoke($id)`, `delete($id)` |
 | `$postilon->credits` | `get($params)`, `listLedger($params)` |
 | `$postilon->workspaces` | `usage()` |
 
 ### Batch, scheduling and canceling
 
-`sendBatch` sends up to 100 emails in one request, all or nothing. As in Resend, give a list of emails, each with every field of `send` except `attachments`:
+`sendBatch` sends up to 100 emails in one request, by default all or nothing. As in Resend, give a list of emails, each with every field of `send` except `attachments`:
 
 ```php
 $result = $postilon->emails->sendBatch([
@@ -101,6 +103,15 @@ $postilon->emails->sendBatch([
 ]);
 ```
 
+With `batchValidation: 'permissive'`, as in Resend, an email that fails a check is left out and the others are sent. `errors` says which (`index`, from 0) and why, and `data` holds only the accepted ones:
+
+```php
+$result = $postilon->emails->sendBatch($emails, idempotencyKey: 'digest-2026-12-22', batchValidation: 'permissive');
+foreach ($result['errors'] as $error) {
+    error_log("{$emails[$error['index']]['to']}: {$error['message']}");
+}
+```
+
 With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`, or a phrase such as `'in 1 hour'` or `'tomorrow at 9am'` as in Resend), an email waits as `scheduled`, at most 30 days ahead. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future and at most 30 days ahead (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
 
 ### Streams
@@ -118,7 +129,7 @@ Without `stream`, an email goes in the API key's stream, or else in `transaction
 
 ### Attachments and files
 
-Attach a file inline, with its content in Base64, or upload it once and refer to it by `file_id`. Give an image a `content_id` to show it in the HTML as `cid:`:
+Attach a file inline, with its content in Base64, upload it once and refer to it by `file_id`, or give the public URL of a file in `path`. Give an image a `content_id` to show it in the HTML as `cid:`:
 
 ```php
 $file = $postilon->files->upload([
@@ -166,7 +177,7 @@ $deliveries = $postilon->webhooks->listDeliveries(['webhook_id' => $webhook['id'
 $postilon->webhooks->replayDelivery($deliveries['data'][0]['id']);
 ```
 
-Editing a template changes its draft; emails are sent with the version last published. `status` is `draft` until the first `publish`, then `published`, and `has_unpublished_versions` says whether the draft differs from what is sent. A declared variable without a `fallback_value` must be sent (`422 missing_template_variable`), and a `number` variable takes a number (`422 invalid_template_variable`); sending with a template never published fails with `422 template_not_published`. `duplicate` copies the draft into a new draft template named "… (copy)". A template's optional `alias` (such as `'reset-password'`; `null` in `update` removes it) works wherever its ID does, and `domains->create` takes Resend's `custom_return_path`, the return path's subdomain (`bounces` by default).
+Editing a template changes its draft; emails are sent with the version last published. `status` is `draft` until the first `publish`, then `published`, and `has_unpublished_versions` says whether the draft differs from what is sent. A template's `translations` hold its content in other languages, and `language` in `send` (such as `id` or `pt-BR`) chooses one. Templates can share a header and footer: create a [layout](https://postilon.com/docs/sending#layouts) with `'type' => 'layout'` and `{{ @content }}` in its HTML, and give its ID as their `layout_id`. A declared variable without a `fallback_value` must be sent (`422 missing_template_variable`), and a `number` variable takes a number (`422 invalid_template_variable`); sending with a template never published fails with `422 template_not_published`. `duplicate` copies the draft into a new draft template named "… (copy)". A template's optional `alias` (such as `'reset-password'`; `null` in `update` removes it) works wherever its ID does, and `domains->create` takes Resend's `custom_return_path`, the return path's subdomain (`bounces` by default).
 
 ### Tracking domain and analytics
 
@@ -211,6 +222,14 @@ $broadcast = $postilon->broadcasts->create([
 ]);
 $postilon->broadcasts->test($broadcast['id'], ['to' => ['you@acme.com']]);
 $postilon->broadcasts->send($broadcast['id'], ['scheduled_at' => '2026-12-24T09:00:00+07:00']); // or send($id) for now
+```
+
+A segment with `conditions` is [dynamic](https://postilon.com/docs/audience#dynamic-segments): it holds the contacts that meet them, kept up to date as contacts change.
+
+```php
+$conditions = ['type' => 'rule', 'field' => 'contact.properties.plan', 'operator' => 'eq', 'value' => 'pro'];
+$postilon->segments->preview($conditions)['contact_count']; // how many match now
+$postilon->segments->create(['name' => 'Pro customers', 'conditions' => $conditions]);
 ```
 
 ## Automations and events
@@ -284,6 +303,12 @@ A `contact_delete` step takes `'config' => []`. While a `wait_for_event` step wa
 $run = $postilon->automations->retryRun('aut_…', 'run_…');
 ```
 
+[Exit events](https://postilon.com/docs/automations#exit-events) end a contact's run early, wherever it is, with the status `exited`:
+
+```php
+$postilon->automations->update('aut_…', ['exit_events' => [['event_name' => 'order.paid']]]);
+```
+
 ## Inboxes
 
 An inbox keeps the mail to one address on an inbound domain in threads you can read, label and answer. `$inbox` is the inbox's ID or its address. Sending and replying need a live key and take an idempotency key ([Inboxes](https://postilon.com/docs/inboxes)):
@@ -309,10 +334,10 @@ $created = $postilon->apiKeys->create(['name' => 'Billing service', 'scope' => '
 $token = $created['token']; // ps_live_…
 
 $sent = $postilon->emails->list(['api_key_id' => $created['api_key']['id']]); // emails this key sent
-$postilon->apiKeys->revoke($created['api_key']['id']); // stops it at once
+$postilon->apiKeys->revoke($created['api_key']['id']); // stops it for good
 ```
 
-`create` also takes `environment` (`live` or `test`), `expires_in_days` and `domain_id`, which lets the key send only from that domain. A key cannot create one that may do more than itself (`403 insufficient_scope`).
+`create` also takes `environment` (`live` or `test`), `expires_in_days` and `domain_id`, which lets the key send only from that domain. With the scope `custom`, `permissions` such as `['emails' => 'write', 'domains' => 'read']` open only those [parts of the API](https://postilon.com/docs/api#key-permissions). A key cannot create one that may do more than itself (`403 insufficient_scope`).
 
 `$postilon->credits->get()` returns the `credit_balance`, the `next_expiry` and `live_sent_24h`; `listLedger(['limit' => …, 'offset' => …])` lists every change of the balance, newest first. Credits are bought in the dashboard. `$postilon->workspaces->usage()` returns the domains and members against the workspace's limits, and `$postilon->emails->exportCsv()` every email of the workspace as CSV text.
 
@@ -373,7 +398,7 @@ if ($event['type'] === 'email.bounced') {
 http_response_code(200);
 ```
 
-Besides the email events, webhooks can subscribe to [inbox events](https://postilon.com/docs/webhooks#inbox-events): `inbox.created`, `inbox.updated`, `inbox.deleted`, `inbox.thread.created`, `inbox.email.received`, `inbox.email.sent`, `inbox.thread.folder.updated`, `inbox.thread.read.updated` and `inbox.thread.labels.updated`. Their `data` has `source` and `inbox_id`, and for a thread event `thread`, such as `$event['data']['thread']` and `$event['data']['email']` (the message without its `html` and `text`) for `inbox.email.received`. `'subscribed_events' => ['*']` gets every type, including those added later.
+Besides the email events, webhooks can subscribe to [inbox events](https://postilon.com/docs/webhooks#inbox-events): `inbox.created`, `inbox.updated`, `inbox.deleted`, `inbox.thread.created`, `inbox.email.received`, `inbox.email.sent`, `inbox.thread.folder.updated`, `inbox.thread.read.updated`, `inbox.thread.labels.updated`, `inbox.thread.assigned`, `inbox.thread.unassigned` and the drafts' `inbox.draft.created`, `inbox.draft.updated`, `inbox.draft.deleted` and `inbox.draft.sent`. Their `data` has `source` and `inbox_id`, and for a thread event `thread`, such as `$event['data']['thread']` and `$event['data']['email']` (the message without its `html` and `text`) for `inbox.email.received`. `'subscribed_events' => ['*']` gets every type, including those added later.
 
 `$postilon->webhooks->verifySignature(...)` is the same function. Answer with a `2xx` within 8 seconds and do slow work afterwards. Events can arrive more than once and out of order, so use the event `id` to ignore duplicates. See [Webhooks](https://postilon.com/docs/webhooks).
 

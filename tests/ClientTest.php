@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.7.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.8.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -77,6 +77,11 @@ final class ClientTest extends TestCase
         $this->assertSame('https://api.postilon.com/v1/emails/batch', $call['url']);
         $this->assertStringStartsWith('[{', $call['raw_body']);
         $this->assertSame($emails, $call['body']);
+        $this->assertArrayNotHasKey('x-batch-validation', $call['headers']);
+
+        $this->client->emails->sendBatch($emails, idempotencyKey: 'batch-1', batchValidation: 'permissive');
+        $headers = $this->transport->calls[1]['headers'];
+        $this->assertSame(['permissive', 'batch-1'], [$headers['x-batch-validation'], $headers['idempotency-key']]);
     }
 
     public function testLeavesOutIdempotencyKeyUnlessGiven(): void
@@ -136,13 +141,18 @@ final class ClientTest extends TestCase
         yield 'domains.update' => [static fn (Client $c) => $c->domains->update('dom_1', ['open_tracking_enabled' => false]), 'PATCH', '/v1/domains/dom_1', ['open_tracking_enabled' => false]];
         yield 'domains.update inbound' => [static fn (Client $c) => $c->domains->update('dom_1', ['inbound_domain' => 'reply.acme.com']), 'PATCH', '/v1/domains/dom_1', ['inbound_domain' => 'reply.acme.com']];
         yield 'domains.delete' => [static fn (Client $c) => $c->domains->delete('dom_1'), 'DELETE', '/v1/domains/dom_1', null];
+        yield 'emails.check' => [static fn (Client $c) => $c->emails->check(['subject' => 'Hi', 'html' => '<p/>']), 'POST', '/v1/emails/check', ['subject' => 'Hi', 'html' => '<p/>']];
         yield 'templates.create' => [static fn (Client $c) => $c->templates->create(['name' => 'Welcome', 'subject_template' => 'Hi {{ name }}']), 'POST', '/v1/templates', ['name' => 'Welcome', 'subject_template' => 'Hi {{ name }}']];
         yield 'templates.list' => [static fn (Client $c) => $c->templates->list(['limit' => 5]), 'GET', '/v1/templates?limit=5', null];
         yield 'templates.get' => [static fn (Client $c) => $c->templates->get('tmpl_1'), 'GET', '/v1/templates/tmpl_1', null];
         yield 'templates.update' => [static fn (Client $c) => $c->templates->update('tmpl_1', ['html_template' => '<p/>']), 'PATCH', '/v1/templates/tmpl_1', ['html_template' => '<p/>']];
         yield 'templates.update variables' => [static fn (Client $c) => $c->templates->update('tmpl_1', ['variables' => ['name', ['key' => 'total', 'type' => 'number', 'fallback_value' => 0]]]), 'PATCH', '/v1/templates/tmpl_1', ['variables' => ['name', ['key' => 'total', 'type' => 'number', 'fallback_value' => 0]]]];
+        yield 'templates.update layout' => [static fn (Client $c) => $c->templates->update('tmpl_1', ['layout_id' => 'tmpl_2']), 'PATCH', '/v1/templates/tmpl_1', ['layout_id' => 'tmpl_2']];
         yield 'templates.publish' => [static fn (Client $c) => $c->templates->publish('tmpl_1'), 'POST', '/v1/templates/tmpl_1/publish', null];
         yield 'templates.duplicate' => [static fn (Client $c) => $c->templates->duplicate('tmpl_1'), 'POST', '/v1/templates/tmpl_1/duplicate', null];
+        yield 'templates.listVersions' => [static fn (Client $c) => $c->templates->listVersions('tmpl_1', ['limit' => 5]), 'GET', '/v1/templates/tmpl_1/versions?limit=5', null];
+        yield 'templates.getVersion' => [static fn (Client $c) => $c->templates->getVersion('tmpl_1', 2), 'GET', '/v1/templates/tmpl_1/versions/2', null];
+        yield 'templates.restoreVersion' => [static fn (Client $c) => $c->templates->restoreVersion('tmpl_1', 2), 'POST', '/v1/templates/tmpl_1/versions/2/restore', null];
         yield 'templates.delete' => [static fn (Client $c) => $c->templates->delete('tmpl_1'), 'DELETE', '/v1/templates/tmpl_1', null];
         yield 'files.upload' => [static fn (Client $c) => $c->files->upload(['filename' => 'a.pdf', 'content_type' => 'application/pdf', 'content' => 'JVBERi0=']), 'POST', '/v1/files', ['filename' => 'a.pdf', 'content_type' => 'application/pdf', 'content' => 'JVBERi0=']];
         yield 'files.list' => [static fn (Client $c) => $c->files->list(), 'GET', '/v1/files', null];
@@ -167,7 +177,14 @@ final class ClientTest extends TestCase
         yield 'streams.update' => [static fn (Client $c) => $c->streams->update('receipts', ['description' => 'Receipts and invoices']), 'PATCH', '/v1/streams/receipts', ['description' => 'Receipts and invoices']];
         yield 'streams.delete' => [static fn (Client $c) => $c->streams->delete('receipts'), 'DELETE', '/v1/streams/receipts', null];
         yield 'inbound.list' => [static fn (Client $c) => $c->inbound->list(['q' => 'order', 'limit' => 10]), 'GET', '/v1/inbound?q=order&limit=10', null];
+        yield 'inbound.forward' => [static fn (Client $c) => $c->inbound->forward('inb_1', ['to' => 'jane@example.com']), 'POST', '/v1/inbound/inb_1/forward', ['to' => 'jane@example.com']];
+        yield 'forwardingRules.create' => [static fn (Client $c) => $c->forwardingRules->create(['recipient' => 'support@reply.acme.com', 'forward_to' => ['team@acme.com']]), 'POST', '/v1/forwarding-rules', ['recipient' => 'support@reply.acme.com', 'forward_to' => ['team@acme.com']]];
+        yield 'forwardingRules.list' => [static fn (Client $c) => $c->forwardingRules->list(), 'GET', '/v1/forwarding-rules', null];
+        yield 'forwardingRules.get' => [static fn (Client $c) => $c->forwardingRules->get('fwd_1'), 'GET', '/v1/forwarding-rules/fwd_1', null];
+        yield 'forwardingRules.update' => [static fn (Client $c) => $c->forwardingRules->update('fwd_1', ['enabled' => false]), 'PATCH', '/v1/forwarding-rules/fwd_1', ['enabled' => false]];
+        yield 'forwardingRules.delete' => [static fn (Client $c) => $c->forwardingRules->delete('fwd_1'), 'DELETE', '/v1/forwarding-rules/fwd_1', null];
         yield 'inbound.get' => [static fn (Client $c) => $c->inbound->get('inb_1'), 'GET', '/v1/inbound/inb_1', null];
+        yield 'domains.getConnectLink' => [static fn (Client $c) => $c->domains->getConnectLink('dom_1'), 'GET', '/v1/domains/dom_1/connect-link', null];
         yield 'domains.getTracking' => [static fn (Client $c) => $c->domains->getTracking('dom_1'), 'GET', '/v1/domains/dom_1/tracking', null];
         yield 'domains.setTracking' => [static fn (Client $c) => $c->domains->setTracking('dom_1', ['subdomain' => 'links']), 'PUT', '/v1/domains/dom_1/tracking', ['subdomain' => 'links']];
         yield 'domains.verifyTracking' => [static fn (Client $c) => $c->domains->verifyTracking('dom_1'), 'POST', '/v1/domains/dom_1/tracking/verify', null];
@@ -186,6 +203,7 @@ final class ClientTest extends TestCase
         yield 'contacts.addToSegment' => [static fn (Client $c) => $c->contacts->addToSegment('con_1', 'seg_1'), 'POST', '/v1/contacts/con_1/segments/seg_1', null];
         yield 'contacts.removeFromSegment' => [static fn (Client $c) => $c->contacts->removeFromSegment('con_1', 'seg_1'), 'DELETE', '/v1/contacts/con_1/segments/seg_1', null];
         yield 'contacts.listTopics' => [static fn (Client $c) => $c->contacts->listTopics('con_1'), 'GET', '/v1/contacts/con_1/topics', null];
+        yield 'contacts.listConsents' => [static fn (Client $c) => $c->contacts->listConsents('con_1', ['limit' => 5]), 'GET', '/v1/contacts/con_1/consents?limit=5', null];
         yield 'contacts.updateTopics' => [static fn (Client $c) => $c->contacts->updateTopics('con_1', ['topics' => [['id' => 'top_1', 'subscription' => 'opt_out']]]), 'PATCH', '/v1/contacts/con_1/topics', ['topics' => [['id' => 'top_1', 'subscription' => 'opt_out']]]];
         yield 'contacts.listImports' => [static fn (Client $c) => $c->contacts->listImports(), 'GET', '/v1/contacts/imports', null];
         yield 'contacts.getImport' => [static fn (Client $c) => $c->contacts->getImport('imp_1'), 'GET', '/v1/contacts/imports/imp_1', null];
@@ -194,6 +212,8 @@ final class ClientTest extends TestCase
         yield 'contactProperties.get' => [static fn (Client $c) => $c->contactProperties->get('prop_1'), 'GET', '/v1/contact-properties/prop_1', null];
         yield 'contactProperties.update' => [static fn (Client $c) => $c->contactProperties->update('prop_1', ['fallback_value' => 'starter']), 'PATCH', '/v1/contact-properties/prop_1', ['fallback_value' => 'starter']];
         yield 'contactProperties.delete' => [static fn (Client $c) => $c->contactProperties->delete('prop_1'), 'DELETE', '/v1/contact-properties/prop_1', null];
+        $isPro = ['type' => 'rule', 'field' => 'contact.properties.plan', 'operator' => 'eq', 'value' => 'pro'];
+        yield 'segments.preview' => [static fn (Client $c) => $c->segments->preview($isPro), 'POST', '/v1/segments/preview', ['conditions' => $isPro]];
         yield 'segments.create' => [static fn (Client $c) => $c->segments->create(['name' => 'Customers']), 'POST', '/v1/segments', ['name' => 'Customers']];
         yield 'segments.list' => [static fn (Client $c) => $c->segments->list(), 'GET', '/v1/segments', null];
         yield 'segments.get' => [static fn (Client $c) => $c->segments->get('seg_1'), 'GET', '/v1/segments/seg_1', null];
@@ -205,6 +225,12 @@ final class ClientTest extends TestCase
         yield 'topics.list' => [static fn (Client $c) => $c->topics->list(), 'GET', '/v1/topics', null];
         yield 'topics.get' => [static fn (Client $c) => $c->topics->get('top_1'), 'GET', '/v1/topics/top_1', null];
         yield 'topics.update' => [static fn (Client $c) => $c->topics->update('top_1', ['visibility' => 'private']), 'PATCH', '/v1/topics/top_1', ['visibility' => 'private']];
+        yield 'forms.create' => [static fn (Client $c) => $c->forms->create(['name' => 'Newsletter', 'segment_ids' => ['seg_1']]), 'POST', '/v1/forms', ['name' => 'Newsletter', 'segment_ids' => ['seg_1']]];
+        yield 'forms.list' => [static fn (Client $c) => $c->forms->list(), 'GET', '/v1/forms', null];
+        yield 'forms.get' => [static fn (Client $c) => $c->forms->get('frm_1'), 'GET', '/v1/forms/frm_1', null];
+        yield 'forms.update' => [static fn (Client $c) => $c->forms->update('frm_1', ['status' => 'paused']), 'PATCH', '/v1/forms/frm_1', ['status' => 'paused']];
+        yield 'forms.delete' => [static fn (Client $c) => $c->forms->delete('frm_1'), 'DELETE', '/v1/forms/frm_1', null];
+        yield 'forms.listSubmissions' => [static fn (Client $c) => $c->forms->listSubmissions('frm_1', ['status' => 'pending']), 'GET', '/v1/forms/frm_1/submissions?status=pending', null];
         yield 'topics.delete' => [static fn (Client $c) => $c->topics->delete('top_1'), 'DELETE', '/v1/topics/top_1', null];
         yield 'marketing.usage' => [static fn (Client $c) => $c->marketing->usage(), 'GET', '/v1/marketing/usage', null];
         yield 'marketing.getSettings' => [static fn (Client $c) => $c->marketing->getSettings(), 'GET', '/v1/marketing/settings', null];
@@ -237,6 +263,8 @@ final class ClientTest extends TestCase
             'condition_not_met' => [['key' => 'wait', 'type' => 'delay', 'config' => ['duration' => '3 days']]],
         ]]]];
         yield 'automations.update with branches' => [static fn (Client $c) => $c->automations->update('aut_1', $branched), 'PATCH', '/v1/automations/aut_1', $branched];
+        $exits = ['exit_events' => [['event_name' => 'order.paid']]];
+        yield 'automations.update with exit events' => [static fn (Client $c) => $c->automations->update('aut_1', $exits), 'PATCH', '/v1/automations/aut_1', $exits];
         $contactSteps = ['steps' => [
             ['key' => 'join', 'type' => 'add_to_segment', 'config' => ['segment_id' => 'seg_1']],
             ['key' => 'mark', 'type' => 'contact_update', 'config' => ['first_name' => 'Ann', 'properties' => ['plan' => 'pro', 'trial_ends' => null]]],
@@ -276,6 +304,14 @@ final class ClientTest extends TestCase
         yield 'inboxes.listThreadEmails' => [static fn (Client $c) => $c->inboxes->listThreadEmails('ibx_1', 'thr_1'), 'GET', "$t/emails", null];
         yield 'inboxes.getThreadEmail' => [static fn (Client $c) => $c->inboxes->getThreadEmail('ibx_1', 'thr_1', 'inb_1'), 'GET', "$t/emails/inb_1", null];
         yield 'inboxes.reply' => [static fn (Client $c) => $c->inboxes->reply('ibx_1', 'thr_1', 'inb_1', ['text' => 'Thanks', 'reply_all' => true]), 'POST', "$t/emails/inb_1/reply", ['text' => 'Thanks', 'reply_all' => true]];
+        yield 'inboxes.updateThread unassigning' => [static fn (Client $c) => $c->inboxes->updateThread('ibx_1', 'thr_1', ['assignee_email' => null]), 'PATCH', $t, ['assignee_email' => null]];
+        yield 'inboxes.forward' => [static fn (Client $c) => $c->inboxes->forward('ibx_1', 'thr_1', 'inb_1', ['to' => 'finance@acme.com', 'text' => 'FYI']), 'POST', "$t/emails/inb_1/forward", ['to' => 'finance@acme.com', 'text' => 'FYI']];
+        yield 'inboxes.createDraft' => [static fn (Client $c) => $c->inboxes->createDraft('ibx_1', ['thread_id' => 'thr_1', 'reply_to_email_id' => 'inb_1', 'text' => 'On it.']), 'POST', '/v1/inboxes/ibx_1/drafts', ['thread_id' => 'thr_1', 'reply_to_email_id' => 'inb_1', 'text' => 'On it.']];
+        yield 'inboxes.listDrafts' => [static fn (Client $c) => $c->inboxes->listDrafts('ibx_1', ['thread_id' => 'thr_1', 'limit' => 10]), 'GET', '/v1/inboxes/ibx_1/drafts?thread_id=thr_1&limit=10', null];
+        yield 'inboxes.getDraft' => [static fn (Client $c) => $c->inboxes->getDraft('ibx_1', 'drf_1'), 'GET', '/v1/inboxes/ibx_1/drafts/drf_1', null];
+        yield 'inboxes.updateDraft' => [static fn (Client $c) => $c->inboxes->updateDraft('ibx_1', 'drf_1', ['subject' => 'Refund']), 'PATCH', '/v1/inboxes/ibx_1/drafts/drf_1', ['subject' => 'Refund']];
+        yield 'inboxes.deleteDraft' => [static fn (Client $c) => $c->inboxes->deleteDraft('ibx_1', 'drf_1'), 'DELETE', '/v1/inboxes/ibx_1/drafts/drf_1', null];
+        yield 'inboxes.sendDraft' => [static fn (Client $c) => $c->inboxes->sendDraft('ibx_1', 'drf_1'), 'POST', '/v1/inboxes/ibx_1/drafts/drf_1/send', null];
         yield 'inboxes.addThreadLabels' => [static fn (Client $c) => $c->inboxes->addThreadLabels('ibx_1', 'thr_1', ['labels' => ['lbl_1']]), 'POST', "$t/labels", ['labels' => ['lbl_1']]];
         yield 'inboxes.setThreadLabels' => [static fn (Client $c) => $c->inboxes->setThreadLabels('ibx_1', 'thr_1', ['labels' => []]), 'PUT', "$t/labels", ['labels' => []]];
         yield 'inboxes.removeThreadLabel' => [static fn (Client $c) => $c->inboxes->removeThreadLabel('ibx_1', 'thr_1', 'lbl_1'), 'DELETE', "$t/labels/lbl_1", null];
@@ -287,6 +323,8 @@ final class ClientTest extends TestCase
         $key = ['name' => 'Billing service', 'scope' => 'sending_access', 'environment' => 'live', 'expires_in_days' => 90, 'domain_id' => 'dom_1', 'stream' => 'receipts'];
         yield 'apiKeys.create' => [static fn (Client $c) => $c->apiKeys->create($key), 'POST', '/v1/api-keys', $key];
         yield 'apiKeys.list' => [static fn (Client $c) => $c->apiKeys->list(['limit' => 10]), 'GET', '/v1/api-keys?limit=10', null];
+        yield 'apiKeys.pause' => [static fn (Client $c) => $c->apiKeys->pause('key_1'), 'POST', '/v1/api-keys/key_1/pause', null];
+        yield 'apiKeys.resume' => [static fn (Client $c) => $c->apiKeys->resume('key_1'), 'POST', '/v1/api-keys/key_1/resume', null];
         yield 'apiKeys.revoke' => [static fn (Client $c) => $c->apiKeys->revoke('key_1'), 'POST', '/v1/api-keys/key_1/revoke', null];
         yield 'apiKeys.delete' => [static fn (Client $c) => $c->apiKeys->delete('key_1'), 'DELETE', '/v1/api-keys/key_1', null];
         yield 'credits.get' => [static fn (Client $c) => $c->credits->get(), 'GET', '/v1/credits', null];
@@ -305,6 +343,9 @@ final class ClientTest extends TestCase
         $this->assertSame('GET', $call['method']);
         $this->assertSame('https://api.postilon.com/v1/emails/export.csv', $call['url']);
         $this->assertNull($call['raw_body']);
+
+        $this->client->emails->exportCsv(['status' => 'bounced', 'tag' => 'category:receipt']);
+        $this->assertSame('https://api.postilon.com/v1/emails/export.csv?status=bounced&tag=category%3Areceipt', $this->transport->calls[1]['url']);
     }
 
     public function testSendsIdempotencyKeysForEventsAndInboxEmails(): void
@@ -329,7 +370,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.7.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.8.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

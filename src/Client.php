@@ -18,7 +18,9 @@ use Postilon\Resources\Domains;
 use Postilon\Resources\Emails;
 use Postilon\Resources\Events;
 use Postilon\Resources\Files;
+use Postilon\Resources\Forms;
 use Postilon\Resources\Inboxes;
+use Postilon\Resources\ForwardingRules;
 use Postilon\Resources\Inbound;
 use Postilon\Resources\Marketing;
 use Postilon\Resources\Segments;
@@ -41,7 +43,7 @@ use Postilon\Resources\Workspaces;
  */
 final class Client
 {
-    public const VERSION = '1.7.0';
+    public const VERSION = '1.8.0';
     public const DEFAULT_BASE_URL = 'https://api.postilon.com';
 
     public readonly Emails $emails;
@@ -51,12 +53,14 @@ final class Client
     public readonly Suppressions $suppressions;
     public readonly Webhooks $webhooks;
     public readonly Inbound $inbound;
+    public readonly ForwardingRules $forwardingRules;
     public readonly Streams $streams;
     public readonly Inboxes $inboxes;
     public readonly Contacts $contacts;
     public readonly ContactProperties $contactProperties;
     public readonly Segments $segments;
     public readonly Topics $topics;
+    public readonly Forms $forms;
     public readonly Broadcasts $broadcasts;
     public readonly Automations $automations;
     public readonly Events $events;
@@ -92,12 +96,14 @@ final class Client
         $this->suppressions = new Suppressions($request);
         $this->webhooks = new Webhooks($request);
         $this->inbound = new Inbound($request);
+        $this->forwardingRules = new ForwardingRules($request);
         $this->streams = new Streams($request);
         $this->inboxes = new Inboxes($request);
         $this->contacts = new Contacts($request);
         $this->contactProperties = new ContactProperties($request);
         $this->segments = new Segments($request);
         $this->topics = new Topics($request);
+        $this->forms = new Forms($request);
         $this->broadcasts = new Broadcasts($request);
         $this->automations = new Automations($request);
         $this->events = new Events($request);
@@ -124,6 +130,7 @@ final class Client
         ?string $idempotencyKey = null,
         bool $raw = false,
         ?string $contentType = null,
+        ?string $batchValidation = null,
     ): array|string {
         $url = $this->baseUrl . $path;
         $query = array_filter($query, static fn ($value) => $value !== null);
@@ -142,6 +149,9 @@ final class Client
         }
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        if ($batchValidation !== null) {
+            $headers['X-Batch-Validation'] = $batchValidation;
         }
 
         $response = $this->transport->send($method, $url, $headers, $payload);
