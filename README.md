@@ -54,8 +54,8 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` (whether an address can receive mail; 40 credits), `exportCsv($params)` |
-| `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `exportCsv($params)` |
+| `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `getDmarcReport($id, $params)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `listVersions($id)`, `getVersion($id, $version)`, `restoreVersion($id, $version)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
 | `$postilon->suppressions` | `list($params)`, `create($params)`, `delete($id)` |

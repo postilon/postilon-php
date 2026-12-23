@@ -58,6 +58,18 @@ final class Domains extends BaseResource
     }
 
     /**
+     * `GET /v1/domains/{id}/dmarc`: what mail providers reported about the mail sent in the domain's
+     * name, by sender, and its DMARC record. Takes `days`: 7, 30 (the default) or 90.
+     *
+     * @param array{days?: int} $params
+     * @return array<string, mixed>
+     */
+    public function getDmarcReport(string $domainId, array $params = []): array
+    {
+        return $this->json('GET', '/v1/domains/' . self::id($domainId) . '/dmarc', $params);
+    }
+
+    /**
      * Turns open or click tracking on or off, or inbound email (`inbound_domain`, `''` for off).
      *
      * @param array<string, mixed> $params

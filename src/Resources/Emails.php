@@ -107,6 +107,19 @@ final class Emails extends BaseResource
     }
 
     /**
+     * `POST /v1/emails/validate/batch`: `validate` for 1 to 100 addresses at once, about 10 a second:
+     * `data` in the order of the request, and `credits_used`. Credits for all are needed at the start;
+     * an address listed twice costs once, and one without an answer (`unknown`) nothing.
+     *
+     * @param list<string> $emails
+     * @return array<string, mixed>
+     */
+    public function validateBatch(array $emails): array
+    {
+        return $this->json('POST', '/v1/emails/validate/batch', body: ['emails' => $emails]);
+    }
+
+    /**
      * `GET /v1/emails/export.csv`: the workspace's emails as CSV text, newest first; all of them, or
      * those the filters of `list` match (without `limit` and `offset`).
      *
