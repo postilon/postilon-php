@@ -20,7 +20,7 @@ final class Emails extends BaseResource
     }
 
     /**
-     * `POST /v1/emails/batch`: up to 100 emails. Either a list of whole emails, each with its own `from`,
+     * `POST /v1/emails/batch`: up to 1,000 emails. Either a list of whole emails, each with its own `from`,
      * `to`, content and `scheduled_at` (as Resend's batch send, without `attachments`), or shared content
      * with a `batch` of recipients. One email that cannot be sent refuses the whole batch; with
      * `$batchValidation` `permissive` it is left out and listed in the response's `errors` instead.
@@ -92,6 +92,18 @@ final class Emails extends BaseResource
     public function check(array $params): array
     {
         return $this->json('POST', '/v1/emails/check', body: $params);
+    }
+
+    /**
+     * `POST /v1/emails/validate`: whether mail to an address is likely to arrive, without sending any:
+     * `result` is `deliverable`, `risky` or `undeliverable`, with a `reason`. 40 credits per address,
+     * for workspaces with a paid plan; at most 10 a second.
+     *
+     * @return array<string, mixed>
+     */
+    public function validate(string $email): array
+    {
+        return $this->json('POST', '/v1/emails/validate', body: ['email' => $email]);
     }
 
     /**

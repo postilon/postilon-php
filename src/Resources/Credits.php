@@ -8,7 +8,7 @@ namespace Postilon\Resources;
 final class Credits extends BaseResource
 {
     /**
-     * `GET /v1/credits`: `credit_balance`, `next_expiry` (`at` and `credits`, or null),
+     * `GET /v1/credits`: `plan` (its `id`, `emails`, `used`, `resets_at`), `credit_balance`, `next_expiry` (`at` and `credits`, or null),
      * `live_sent_24h` (live recipients in the last 24 hours) and `monthly_usage`. Takes `tz`
      * (an IANA time zone for the months).
      *

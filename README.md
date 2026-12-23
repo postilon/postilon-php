@@ -35,7 +35,7 @@ Requests are associative arrays with the API's own field names, and every method
 
 ## Test keys
 
-`ps_test_…` keys are for development: emails are accepted, rendered and reported like real ones, but nothing is delivered and no credits are used, and any `from` address works. `ps_live_…` keys send real mail from a [verified domain](https://postilon.com/docs/domains). The SDK treats both the same.
+`ps_test_…` keys are for development: emails are accepted, rendered and reported like real ones, but nothing is delivered and nothing counts toward your plan, and any `from` address works. `ps_live_…` keys send real mail from a [verified domain](https://postilon.com/docs/domains). The SDK treats both the same.
 
 ## Idempotency
 
@@ -54,7 +54,7 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `exportCsv($params)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` (whether an address can receive mail; 40 credits), `exportCsv($params)` |
 | `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `listVersions($id)`, `getVersion($id, $version)`, `restoreVersion($id, $version)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
@@ -80,7 +80,7 @@ A retry with the same key and body returns the original response. The same key w
 
 ### Batch, scheduling and canceling
 
-`sendBatch` sends up to 100 emails in one request, by default all or nothing. As in Resend, give a list of emails, each with every field of `send` except `attachments`:
+`sendBatch` sends up to 1,000 emails in one request, by default all or nothing. As in Resend, give a list of emails, each with every field of `send` except `attachments`:
 
 ```php
 $result = $postilon->emails->sendBatch([
@@ -339,7 +339,7 @@ $postilon->apiKeys->revoke($created['api_key']['id']); // stops it for good
 
 `create` also takes `environment` (`live` or `test`), `expires_in_days` and `domain_id`, which lets the key send only from that domain. With the scope `custom`, `permissions` such as `['emails' => 'write', 'domains' => 'read']` open only those [parts of the API](https://postilon.com/docs/api#key-permissions). A key cannot create one that may do more than itself (`403 insufficient_scope`).
 
-`$postilon->credits->get()` returns the `credit_balance`, the `next_expiry` and `live_sent_24h`; `listLedger(['limit' => …, 'offset' => …])` lists every change of the balance, newest first. Credits are bought in the dashboard. `$postilon->workspaces->usage()` returns the domains and members against the workspace's limits, and `$postilon->emails->exportCsv()` every email of the workspace as CSV text.
+`$postilon->credits->get()` returns the `plan` with its `emails` and `used` this month, the `credit_balance` for emails beyond it, the `next_expiry` and `live_sent_24h`; `listLedger(['limit' => …, 'offset' => …])` lists every change of the balance, newest first. Plans and credits are bought in the dashboard. `$postilon->workspaces->usage()` returns the domains and members against the workspace's limits, and `$postilon->emails->exportCsv()` every email of the workspace as CSV text.
 
 ## Errors
 
