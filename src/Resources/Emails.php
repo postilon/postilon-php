@@ -120,6 +120,18 @@ final class Emails extends BaseResource
     }
 
     /**
+     * `POST /v1/emails/{id}/share`: a link (`url`) that shows the email to anyone who has it, until
+     * `expires_at`, 48 hours later. It cannot be taken back, so do not share an email with a password
+     * reset link or a code in it.
+     *
+     * @return array<string, mixed>
+     */
+    public function share(string $emailId): array
+    {
+        return $this->json('POST', '/v1/emails/' . self::id($emailId) . '/share');
+    }
+
+    /**
      * `GET /v1/emails/export.csv`: the workspace's emails as CSV text, newest first; all of them, or
      * those the filters of `list` match (without `limit` and `offset`).
      *

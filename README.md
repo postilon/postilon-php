@@ -54,7 +54,7 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `exportCsv($params)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `share($id)` (a link that shows the email for 48 hours), `exportCsv($params)` |
 | `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `getDmarcReport($id, $params)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `listVersions($id)`, `getVersion($id, $version)`, `restoreVersion($id, $version)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
@@ -76,7 +76,7 @@ A retry with the same key and body returns the original response. The same key w
 | `$postilon->marketing` | `usage()`, `getSettings()`, `updateSettings($params)` |
 | `$postilon->apiKeys` | `create($params)`, `list($params)`, `pause($id)`, `resume($id)`, `revoke($id)`, `delete($id)` |
 | `$postilon->credits` | `get($params)`, `listLedger($params)` |
-| `$postilon->workspaces` | `usage()` |
+| `$postilon->workspaces` | `usage()`, `listAuditLog($params)` (who changed what; needs a key with `audit_log: read`) |
 
 ### Batch, scheduling and canceling
 

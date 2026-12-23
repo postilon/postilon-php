@@ -10,8 +10,8 @@ final class ApiKeys extends BaseResource
     /**
      * `POST /v1/api-keys`: `name`, and optionally `scope` (`full_access`, `sending_access`, or
      * `custom` with `permissions` such as `['emails' => 'write', 'domains' => 'read']`),
-     * `environment` (`live` or `test`), `expires_in_days`, `domain_id` and `stream`. Returns
-     * `api_key` and `token`, the key itself, shown only this once.
+     * `environment` (`live` or `test`), `expires_in_days`, `domain_id`, `stream` and `ip_allowlist`
+     * (the IPv4 addresses or CIDR ranges it works from). Returns `api_key` and `token`, the key itself, shown only this once.
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>

@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.12.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.13.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -142,6 +142,7 @@ final class ClientTest extends TestCase
         yield 'domains.update inbound' => [static fn (Client $c) => $c->domains->update('dom_1', ['inbound_domain' => 'reply.acme.com']), 'PATCH', '/v1/domains/dom_1', ['inbound_domain' => 'reply.acme.com']];
         yield 'domains.delete' => [static fn (Client $c) => $c->domains->delete('dom_1'), 'DELETE', '/v1/domains/dom_1', null];
         yield 'emails.validateBatch' => [static fn (Client $c) => $c->emails->validateBatch(['bob@acme.com']), 'POST', '/v1/emails/validate/batch', ['emails' => ['bob@acme.com']]];
+        yield 'emails.share' => [static fn (Client $c) => $c->emails->share('msg_1'), 'POST', '/v1/emails/msg_1/share', null];
         yield 'domains.getDmarcReport' => [static fn (Client $c) => $c->domains->getDmarcReport('dom_1', ['days' => 7]), 'GET', '/v1/domains/dom_1/dmarc?days=7', null];
         yield 'emails.validate' => [static fn (Client $c) => $c->emails->validate('bob@acme.com'), 'POST', '/v1/emails/validate', ['email' => 'bob@acme.com']];
         yield 'emails.check' => [static fn (Client $c) => $c->emails->check(['subject' => 'Hi', 'html' => '<p/>']), 'POST', '/v1/emails/check', ['subject' => 'Hi', 'html' => '<p/>']];
@@ -339,6 +340,7 @@ final class ClientTest extends TestCase
         yield 'credits.get with tz' => [static fn (Client $c) => $c->credits->get(['tz' => 'Asia/Jakarta']), 'GET', '/v1/credits?tz=Asia%2FJakarta', null];
         yield 'credits.listLedger' => [static fn (Client $c) => $c->credits->listLedger(['limit' => 50, 'offset' => 50]), 'GET', '/v1/credits/ledger?limit=50&offset=50', null];
         yield 'workspaces.usage' => [static fn (Client $c) => $c->workspaces->usage(), 'GET', '/v1/workspaces/usage', null];
+        yield 'workspaces.listAuditLog' => [static fn (Client $c) => $c->workspaces->listAuditLog(['type' => 'account', 'limit' => 50]), 'GET', '/v1/workspaces/audit-log?type=account&limit=50', null];
     }
 
     public function testExportsEmailsAsCsv(): void
@@ -378,7 +380,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.12.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.13.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);
