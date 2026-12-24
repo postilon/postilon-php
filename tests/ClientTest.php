@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.13.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.14.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -132,6 +132,7 @@ final class ClientTest extends TestCase
         yield 'emails.sendBatch' => [static fn (Client $c) => $c->emails->sendBatch($batch), 'POST', '/v1/emails/batch', $batch];
         yield 'emails.get' => [static fn (Client $c) => $c->emails->get('msg_1'), 'GET', '/v1/emails/msg_1', null];
         yield 'emails.list' => [static fn (Client $c) => $c->emails->list(), 'GET', '/v1/emails', null];
+        yield 'emails.listEvents' => [static fn (Client $c) => $c->emails->listEvents(['after' => 'c1', 'type' => 'email.bounced', 'limit' => 1000]), 'GET', '/v1/emails/events?after=c1&type=email.bounced&limit=1000', null];
         yield 'emails.update' => [static fn (Client $c) => $c->emails->update('msg_1', ['scheduled_at' => '2026-11-02T09:00:00Z']), 'PATCH', '/v1/emails/msg_1', ['scheduled_at' => '2026-11-02T09:00:00Z']];
         yield 'emails.cancel' => [static fn (Client $c) => $c->emails->cancel('msg_1'), 'POST', '/v1/emails/msg_1/cancel', null];
         yield 'domains.create' => [static fn (Client $c) => $c->domains->create(['domain_name' => 'acme.com']), 'POST', '/v1/domains', ['domain_name' => 'acme.com']];
@@ -380,7 +381,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.13.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.14.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

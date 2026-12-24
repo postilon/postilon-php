@@ -11,8 +11,8 @@ namespace Postilon\Resources;
 final class Contacts extends BaseResource
 {
     /**
-     * `email`, with optional `first_name`, `last_name`, `unsubscribed`, `properties`, `segments`
-     * (`[['id' => 'seg_…']]`) and `topics` (`[['id' => 'top_…', 'subscription' => 'opt_in']]`).
+     * `email`, with optional `first_name`, `last_name`, `language`, `unsubscribed`, `properties`,
+     * `segments` (`[['id' => 'seg_…']]`) and `topics` (`[['id' => 'top_…', 'subscription' => 'opt_in']]`).
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>

@@ -84,7 +84,7 @@ final class Broadcasts extends BaseResource
     }
 
     /**
-     * Ends an A/B test early: the version, a or b, goes to the rest of the segment now.
+     * Ends an A/B test early: the version, a, b, c or d, goes to the rest of the segment now.
      *
      * @return array<string, mixed>
      */

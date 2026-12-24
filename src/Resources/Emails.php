@@ -59,6 +59,20 @@ final class Emails extends BaseResource
     }
 
     /**
+     * `GET /v1/emails/events`: the events of all emails, oldest first, for copying them into a
+     * warehouse. Takes `after` (the `next_cursor` of the page before), `type` (such as
+     * `email.delivered,email.bounced`), `since` (RFC 3339) and `limit` (100 by default, at most 1000).
+     * An event is listed about a minute after it was recorded.
+     *
+     * @param array<string, string|int|null> $params
+     * @return array<string, mixed>
+     */
+    public function listEvents(array $params = []): array
+    {
+        return $this->json('GET', '/v1/emails/events', $params);
+    }
+
+    /**
      * `PATCH /v1/emails/{id}`: moves a scheduled email to a new `scheduled_at` in the future
      * (`400 invalid_scheduled_at` otherwise), and adds an `email.rescheduled` event. Fails with
      * `409 cannot_reschedule` once it is no longer `scheduled`.

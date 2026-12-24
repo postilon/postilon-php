@@ -54,7 +54,7 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `share($id)` (a link that shows the email for 48 hours), `exportCsv($params)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `listEvents($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `share($id)` (a link that shows the email for 48 hours), `exportCsv($params)` |
 | `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `getDmarcReport($id, $params)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `listVersions($id)`, `getVersion($id, $version)`, `restoreVersion($id, $version)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
@@ -113,6 +113,18 @@ foreach ($result['errors'] as $error) {
 ```
 
 With `scheduled_at` in the future (`'2026-11-01T09:00:00Z'`, or a phrase such as `'in 1 hour'` or `'tomorrow at 9am'` as in Resend), an email waits as `scheduled`, at most 30 days ahead. Until it goes out, `$postilon->emails->update($id, ['scheduled_at' => '2026-11-02T09:00:00Z'])` moves it to another time in the future and at most 30 days ahead (`400 invalid_scheduled_at` otherwise; `409 cannot_reschedule` once it is no longer scheduled). `$postilon->emails->cancel($id)` cancels a queued or scheduled email and returns its credits; once delivery has started it fails with `409 cannot_cancel`.
+
+To copy the events of all emails into a warehouse, go on from the last cursor on each run ([guide](https://postilon.com/docs/log-tools#a-warehouse)):
+
+```php
+$after = loadCursor(); // null the first time
+do {
+    $page = $postilon->emails->listEvents(['after' => $after, 'limit' => 1000]);
+    store($page['data']);
+    $after = $page['next_cursor'];
+    saveCursor($after);
+} while ($page['has_more']);
+```
 
 ### Streams
 
