@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.14.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.15.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -163,6 +163,7 @@ final class ClientTest extends TestCase
         yield 'files.list' => [static fn (Client $c) => $c->files->list(), 'GET', '/v1/files', null];
         yield 'files.delete' => [static fn (Client $c) => $c->files->delete('file_1'), 'DELETE', '/v1/files/file_1', null];
         yield 'suppressions.list' => [static fn (Client $c) => $c->suppressions->list(['offset' => 100]), 'GET', '/v1/suppressions?offset=100', null];
+        yield 'suppressions.list with a search' => [static fn (Client $c) => $c->suppressions->list(['q' => '@acme.com']), 'GET', '/v1/suppressions?q=%40acme.com', null];
         yield 'suppressions.create' => [static fn (Client $c) => $c->suppressions->create(['email_address' => 'jane@example.com']), 'POST', '/v1/suppressions', ['email_address' => 'jane@example.com']];
         yield 'suppressions.create in a stream' => [static fn (Client $c) => $c->suppressions->create(['email_address' => 'jane@example.com', 'reason' => 'unsubscribe', 'stream' => 'newsletter']), 'POST', '/v1/suppressions', ['email_address' => 'jane@example.com', 'reason' => 'unsubscribe', 'stream' => 'newsletter']];
         yield 'suppressions.delete' => [static fn (Client $c) => $c->suppressions->delete('sup_1'), 'DELETE', '/v1/suppressions/sup_1', null];
@@ -175,6 +176,11 @@ final class ClientTest extends TestCase
         yield 'webhooks.test' => [static fn (Client $c) => $c->webhooks->test('wh_1'), 'POST', '/v1/webhooks/wh_1/test', null];
         yield 'webhooks.listEventTypes' => [static fn (Client $c) => $c->webhooks->listEventTypes(), 'GET', '/v1/webhooks/events', null];
         yield 'webhooks.listDeliveries' => [static fn (Client $c) => $c->webhooks->listDeliveries(['webhook_id' => 'wh_1']), 'GET', '/v1/webhooks/deliveries?webhook_id=wh_1', null];
+        yield 'webhooks.replayFailed' => [static fn (Client $c) => $c->webhooks->replayFailed('wh_1'), 'POST', '/v1/webhooks/wh_1/replay-failed', null];
+        yield 'webhooks.rotateSecret' => [static fn (Client $c) => $c->webhooks->rotateSecret('wh_1'), 'POST', '/v1/webhooks/wh_1/rotate-secret', null];
+        yield 'webhooks.rotateSecret at once' => [static fn (Client $c) => $c->webhooks->rotateSecret('wh_1', ['keep_old_hours' => 0]), 'POST', '/v1/webhooks/wh_1/rotate-secret', ['keep_old_hours' => 0]];
+        yield 'emails.resend' => [static fn (Client $c) => $c->emails->resend('msg_1'), 'POST', '/v1/emails/msg_1/resend', null];
+        yield 'emails.resend to someone else' => [static fn (Client $c) => $c->emails->resend('msg_1', ['to' => 'jane@example.com']), 'POST', '/v1/emails/msg_1/resend', ['to' => 'jane@example.com']];
         yield 'webhooks.replayDelivery' => [static fn (Client $c) => $c->webhooks->replayDelivery('whd_1'), 'POST', '/v1/webhooks/deliveries/whd_1/replay', null];
         yield 'streams.list' => [static fn (Client $c) => $c->streams->list(), 'GET', '/v1/streams', null];
         yield 'streams.create' => [static fn (Client $c) => $c->streams->create(['name' => 'receipts', 'description' => 'Order receipts']), 'POST', '/v1/streams', ['name' => 'receipts', 'description' => 'Order receipts']];
@@ -381,7 +387,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.14.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.15.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

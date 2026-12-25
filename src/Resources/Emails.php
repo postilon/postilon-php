@@ -97,6 +97,20 @@ final class Emails extends BaseResource
     }
 
     /**
+     * `POST /v1/emails/{id}/resend`: sends an email again, as a new email with the same content, to the
+     * same people or to those in `to`. For email sent through the API or SMTP whose content is still
+     * stored; fails with `409 cannot_resend` while it waits to be sent. `$idempotencyKey` is sent as the
+     * `Idempotency-Key` header.
+     *
+     * @param array<string, string|list<string>> $params
+     * @return array<string, mixed>
+     */
+    public function resend(string $emailId, array $params = [], ?string $idempotencyKey = null): array
+    {
+        return $this->json('POST', '/v1/emails/' . self::id($emailId) . '/resend', body: $params ?: null, idempotencyKey: $idempotencyKey);
+    }
+
+    /**
      * `POST /v1/emails/check`: looks for problems in an email without sending it, and opens its links.
      * Takes `from`, `subject`, `html` and `text`. At most 20 a minute.
      *

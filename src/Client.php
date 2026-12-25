@@ -43,7 +43,7 @@ use Postilon\Resources\Workspaces;
  */
 final class Client
 {
-    public const VERSION = '1.14.0';
+    public const VERSION = '1.15.0';
     public const DEFAULT_BASE_URL = 'https://api.postilon.com';
 
     public readonly Emails $emails;

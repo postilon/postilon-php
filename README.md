@@ -54,12 +54,12 @@ A retry with the same key and body returns the original response. The same key w
 
 | Resource | Methods |
 | --- | --- |
-| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `listEvents($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `share($id)` (a link that shows the email for 48 hours), `exportCsv($params)` |
+| `$postilon->emails` | `send($params, idempotencyKey:)`, `sendBatch($params, idempotencyKey:, batchValidation:)`, `get($id)`, `list($params)`, `listEvents($params)`, `update($id, $params)` (reschedule), `cancel($id)`, `resend($id, $params, idempotencyKey:)` ([send an email again](https://postilon.com/docs/sending#send-an-email-again)), `check($params)`, `validate($email)` and `validateBatch($emails)` (whether an address can receive mail; 40 credits each), `share($id)` (a link that shows the email for 48 hours), `exportCsv($params)` |
 | `$postilon->domains` | `create($params)`, `list($params)`, `get($id)`, `verify($id)`, `getConnectLink($id)`, `getZoneFile($id)`, `getDmarcReport($id, $params)`, `update($id, $params)`, `delete($id)`, `getTracking($id)`, `setTracking($id, $params)`, `verifyTracking($id)`, `deleteTracking($id)` |
 | `$postilon->templates` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)` (the draft), `publish($id)`, `duplicate($id)`, `listVersions($id)`, `getVersion($id, $version)`, `restoreVersion($id, $version)`, `delete($id)` |
 | `$postilon->files` | `upload($params)`, `list($params)`, `delete($id)` |
-| `$postilon->suppressions` | `list($params)`, `create($params)`, `delete($id)` |
-| `$postilon->webhooks` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `test($id)`, `listEventTypes()`, `listDeliveries($params)`, `replayDelivery($id)`, `verifySignature(…)` |
+| `$postilon->suppressions` | `list($params)`, `create($params)`, `import($csv, $params)` and `exportCsv()` ([a list as CSV](https://postilon.com/docs/suppressions#import-and-export-a-list)), `delete($id)` |
+| `$postilon->webhooks` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `test($id)`, `listEventTypes()`, `listDeliveries($params)`, `replayDelivery($id)`, `replayFailed($id)`, `rotateSecret($id, $params)` ([change the signing secret](https://postilon.com/docs/webhooks#change-the-secret)), `verifySignature(…)` |
 | `$postilon->inbound` | `list($params)`, `get($id)`, `attachment($id, $index)`, `raw($id)`, `forward($id, $params)` |
 | `$postilon->forwardingRules` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` ([forwarding](https://postilon.com/docs/inbound#forwarding)) |
 | `$postilon->streams` | `list()`, `create($params)`, `get($name)`, `update($name, $params)`, `delete($name)` |

@@ -131,21 +131,7 @@ final class Contacts extends BaseResource
      */
     public function import(string $csv, array $params = [], string $filename = 'contacts.csv'): array
     {
-        $boundary = 'postilon-' . bin2hex(random_bytes(16));
-        $body = '';
-        foreach ($params as $name => $value) {
-            if ($value === null) {
-                continue;
-            }
-            if (is_array($value)) {
-                $value = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            }
-            $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n";
-        }
-        $filename = addcslashes(str_replace(["\r", "\n"], ' ', $filename), '"\\');
-        $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$filename\"\r\n"
-            . "Content-Type: text/csv\r\n\r\n$csv\r\n--$boundary--\r\n";
-        return ($this->request)('POST', '/v1/contacts/imports', body: $body, contentType: "multipart/form-data; boundary=$boundary");
+        return $this->importCsv('/v1/contacts/imports', $csv, $params, $filename);
     }
 
     /**

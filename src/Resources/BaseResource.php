@@ -25,6 +25,31 @@ abstract class BaseResource
         return ($this->request)($method, $path, $query, $body, $idempotencyKey);
     }
 
+    /**
+     * Posts a CSV as a file, with `$params` as the form's other fields; arrays are sent as JSON.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    protected function importCsv(string $path, string $csv, array $params, string $filename): array
+    {
+        $boundary = 'postilon-' . bin2hex(random_bytes(16));
+        $body = '';
+        foreach ($params as $name => $value) {
+            if ($value === null) {
+                continue;
+            }
+            if (is_array($value)) {
+                $value = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+            $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n";
+        }
+        $filename = addcslashes(str_replace(["\r", "\n"], ' ', $filename), '"\\');
+        $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$filename\"\r\n"
+            . "Content-Type: text/csv\r\n\r\n$csv\r\n--$boundary--\r\n";
+        return ($this->request)('POST', $path, body: $body, contentType: "multipart/form-data; boundary=$boundary");
+    }
+
     protected static function id(string $value): string
     {
         return rawurlencode($value);

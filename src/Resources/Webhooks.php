@@ -50,6 +50,18 @@ final class Webhooks extends BaseResource
     }
 
     /**
+     * Gives the endpoint a new `signing_secret`. The old one signs too for `keep_old_hours` (0 to 24, 24
+     * by default), so you can put the new one in place without refusing a request.
+     *
+     * @param array<string, int> $params
+     * @return array<string, mixed>
+     */
+    public function rotateSecret(string $webhookId, array $params = []): array
+    {
+        return $this->json('POST', '/v1/webhooks/' . self::id($webhookId) . '/rotate-secret', body: $params ?: null);
+    }
+
+    /**
      * Sends a `webhook.test` event to the endpoint.
      *
      * @return array<string, mixed>
@@ -70,14 +82,25 @@ final class Webhooks extends BaseResource
     }
 
     /**
-     * Recent deliveries, optionally of one endpoint (`webhook_id`).
+     * Recent deliveries, optionally of one endpoint (`webhook_id`) or with one `status`.
      *
-     * @param array<string, string|int|null> $params `webhook_id`, `limit` and `offset`.
+     * @param array<string, string|int|null> $params `webhook_id`, `status` (`pending`, `delivered` or `failed`), `limit` and `offset`.
      * @return array<string, mixed>
      */
     public function listDeliveries(array $params = []): array
     {
         return $this->json('GET', '/v1/webhooks/deliveries', $params);
+    }
+
+    /**
+     * Queues the endpoint's failed deliveries again, the oldest first and at most 10,000 in one call;
+     * `queued` in the answer says how many. Test events stay failed.
+     *
+     * @return array<string, mixed>
+     */
+    public function replayFailed(string $webhookId): array
+    {
+        return $this->json('POST', '/v1/webhooks/' . self::id($webhookId) . '/replay-failed');
     }
 
     /**

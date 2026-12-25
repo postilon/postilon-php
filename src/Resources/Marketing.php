@@ -19,7 +19,8 @@ final class Marketing extends BaseResource
     }
 
     /**
-     * The postal address broadcasts show (`postal_address`).
+     * The postal address broadcasts show (`postal_address`), and the most marketing emails a contact
+     * gets (`contact_limit`, `null` for no limit).
      *
      * @return array<string, mixed>
      */
@@ -29,7 +30,7 @@ final class Marketing extends BaseResource
     }
 
     /**
-     * `['postal_address' => …]`.
+     * `['postal_address' => …, 'contact_limit' => ['emails' => 3, 'days' => 7]]`; one left out stays as it is.
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>

@@ -43,6 +43,21 @@ final class ContactsTest extends TestCase
         ], array_slice($parts, 1, -1));
     }
 
+    public function testSuppressionsAsCsv(): void
+    {
+        $transport = new FakeTransport(static fn () => FakeTransport::json(200, ['rows' => 1, 'added' => 1, 'existing' => 0, 'invalid' => 0]));
+        $client = new Client('ps_test_abc123', transport: $transport);
+        $this->assertSame(1, $client->suppressions->import("email\njane@example.com\n", ['reason' => 'hard_bounce', 'stream' => null])['added']);
+
+        $call = $transport->calls[0];
+        $this->assertSame('POST https://api.postilon.com/v1/suppressions/import', $call['method'] . ' ' . $call['url']);
+        $this->assertStringContainsString("name=\"reason\"\r\n\r\nhard_bounce\r\n", $call['raw_body']);
+        $this->assertStringContainsString("name=\"file\"; filename=\"suppressions.csv\"\r\nContent-Type: text/csv\r\n\r\nemail\njane@example.com\n\r\n", $call['raw_body']);
+        $this->assertStringNotContainsString('stream', $call['raw_body']);
+        $client->suppressions->exportCsv();
+        $this->assertSame('https://api.postilon.com/v1/suppressions/export.csv', $transport->calls[1]['url']);
+    }
+
     public function testImportsWithOnlyTheFile(): void
     {
         $transport = new FakeTransport();
