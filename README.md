@@ -69,7 +69,7 @@ A retry with the same key and body returns the original response. The same key w
 | `$postilon->segments` | `create($params)`, `preview($conditions)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listContacts($id, $params)` |
 | `$postilon->topics` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)` |
 | `$postilon->forms` | `create($params)`, `list()`, `get($id)`, `update($id, $params)`, `delete($id)`, `listSubmissions($id, $params)` ([signup forms](https://postilon.com/docs/forms)) |
-| `$postilon->broadcasts` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `send($id, $params)`, `cancel($id)`, `chooseWinner($id, $winner)`, `duplicate($id)`, `test($id, $params)`, `listRecipients($id, $params)` |
+| `$postilon->broadcasts` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `send($id, $params)`, `cancel($id)`, `chooseWinner($id, $winner)`, `duplicate($id)`, `test($id, $params)`, `listRecipients($id, $params)`, `exportRecipientsCsv($id)` |
 | `$postilon->automations` | `create($params)`, `list($params)`, `get($id)`, `update($id, $params)`, `delete($id)`, `duplicate($id)`, `activate($id)`, `pause($id)`, `testStep($id, $stepKey, $params)`, `listRuns($id, $params)`, `getRun($id, $runId)`, `cancelRun($id, $runId)`, `retryRun($id, $runId)` |
 | `$postilon->events` | `send($params, idempotencyKey:)`, `create($params)`, `list()`, `get($event)`, `update($event, $params)`, `delete($event)` |
 | `$postilon->analytics` | `get($params)` |

@@ -59,7 +59,7 @@ final class ClientTest extends TestCase
         $this->assertSame('application/json', $call['headers']['accept']);
         $this->assertSame('application/json', $call['headers']['content-type']);
         $this->assertSame('receipt-order-123', $call['headers']['idempotency-key']);
-        $this->assertSame('postilon-php/1.15.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.16.0', $call['headers']['user-agent']);
         $this->assertSame($params, $call['body']);
         // Unicode and slashes are sent as they are.
         $this->assertStringContainsString('<p>Grüße 🎉</p>', $call['raw_body']);
@@ -363,6 +363,9 @@ final class ClientTest extends TestCase
 
         $this->client->emails->exportCsv(['status' => 'bounced', 'tag' => 'category:receipt']);
         $this->assertSame('https://api.postilon.com/v1/emails/export.csv?status=bounced&tag=category%3Areceipt', $this->transport->calls[1]['url']);
+
+        $this->assertSame($csv, $this->client->broadcasts->exportRecipientsCsv('bc_1'));
+        $this->assertSame('https://api.postilon.com/v1/broadcasts/bc_1/recipients/export.csv', $this->transport->calls[2]['url']);
     }
 
     public function testSendsIdempotencyKeysForEventsAndInboxEmails(): void
@@ -387,7 +390,7 @@ final class ClientTest extends TestCase
         $this->assertSame($method, $call['method']);
         $this->assertSame('https://api.postilon.com' . $path, $call['url']);
         $this->assertSame('Bearer ' . self::KEY, $call['headers']['authorization']);
-        $this->assertSame('postilon-php/1.15.0', $call['headers']['user-agent']);
+        $this->assertSame('postilon-php/1.16.0', $call['headers']['user-agent']);
         $this->assertSame($body, $call['body']);
         $this->assertSame($body === null ? null : 'application/json', $call['headers']['content-type'] ?? null);
         $this->assertArrayNotHasKey('idempotency-key', $call['headers']);

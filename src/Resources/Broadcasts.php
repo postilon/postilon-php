@@ -124,4 +124,13 @@ final class Broadcasts extends BaseResource
     {
         return $this->json('GET', '/v1/broadcasts/' . self::id($broadcastId) . '/recipients', $params);
     }
+
+    /**
+     * `GET /v1/broadcasts/{id}/recipients/export.csv`: every email of the broadcast as CSV text, with when it was
+     * delivered, first opened and first clicked.
+     */
+    public function exportRecipientsCsv(string $broadcastId): string
+    {
+        return ($this->request)('GET', '/v1/broadcasts/' . self::id($broadcastId) . '/recipients/export.csv', raw: true);
+    }
 }
